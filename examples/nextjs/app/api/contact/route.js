@@ -1,7 +1,7 @@
 const captchaOrigin = process.env.FCAPTCHA_ORIGIN || "http://127.0.0.1:3000";
 
-function reply(status, body) {
-  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+function reply(status, body, headers = {}) {
+  return Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
 }
 
 export async function POST(request) {
@@ -31,8 +31,13 @@ export async function POST(request) {
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ secret, response: token }),
       signal: AbortSignal.timeout(5000),
+      cache: "no-store",
       redirect: "error",
     });
+    if (response.status === 429) {
+      const retryAfter = response.headers.get("retry-after");
+      return reply(429, { error: "rate_limited" }, retryAfter ? { "Retry-After": retryAfter } : {});
+    }
     if (!response.ok) throw new Error("Verification unavailable");
     result = await response.json();
     if (!result || typeof result.success !== "boolean") throw new Error("Invalid verification response");
