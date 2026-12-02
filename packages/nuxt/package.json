@@ -29,7 +29,10 @@
     "vue": "^3.5.0"
   },
   "overrides": {
-    "minimatch": "11.0.9"
+    "glob": "14.0.6",
+    "minimatch": "11.0.9",
+    "tar": "8.0.2",
+    "terser": "5.51.3"
   },
   "engines": {
     "node": ">=22.0.0"

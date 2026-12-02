@@ -15,6 +15,14 @@ reading would call major. Read the **Breaking** entries rather than the number.
 
 ## [Unreleased]
 
+### Fixed
+- Override the Nuxt development tree to `glob` 14.0.6 and `tar` 8.0.2,
+  resolving GHSA-qxr8-q827-836c (CVE-2026-137196) and
+  GHSA-25mm-r35j-6hgm (CVE-2026-140252). The newer `tar` version also includes
+  the fix for GHSA-7c32-79xj-j3jp.
+- Override the same tree to `terser` 5.51.3 so generated source maps cannot
+  disclose input `sourcesContent` through GHSA-6jpm-p5cq-9q44.
+
 ## [1.53.0] — 2026-11-26
 
 ### Added
