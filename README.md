@@ -16,6 +16,8 @@
 
 **[Try the Live Demo](https://webdecoy.com/product/fcaptcha-demo/)** · [Product overview](https://webdecoy.com/product/fcaptcha/)
 
+Want to see which bots visit your whole site? [Create a free WebDecoy account](https://app.webdecoy.com/login?intent=signup). You do not need an account to self-host FCaptcha.
+
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/WebDecoy/FCaptcha)
 [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/template?referralCode=webdecoy&template=https://github.com/WebDecoy/FCaptcha)
 
