@@ -41,11 +41,12 @@ const (
 
 // DetectionResult from a single check
 type DetectionResult struct {
-	Category   ThreatCategory
-	Score      float64
-	Confidence float64
-	Reason     string
-	Details    map[string]interface{}
+	Category       ThreatCategory
+	Score          float64
+	Confidence     float64
+	Reason         string
+	Details        map[string]interface{}
+	EvidenceFamily string `json:"evidenceFamily"`
 
 	// Dispositive marks a signal a browser cannot produce without being
 	// automated, as opposed to one that merely correlates with automation.
@@ -726,6 +727,10 @@ func (e *ScoringEngine) verifyWithHeaders(signals map[string]interface{}, ip, si
 		// there; that changes how a paste-only form fill should be read.
 		detections = append(detections, e.AnalyzeFormInteraction(formAnalysis, hasHumanPresence(getMap(signals, "behavioral")))...)
 	}
+
+	// Families are diagnostic provenance only. Scoring continues to use the
+	// unchanged category, score, and confidence fields.
+	detections = annotateEvidenceFamilies(detections)
 
 	// Calculate scores
 	categoryScores := e.calculateCategoryScores(detections)

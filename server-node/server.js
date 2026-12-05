@@ -17,6 +17,7 @@ const { AdmissionLimiter, ChallengeMap } = require('./admission');
 const { ipBinding } = require('./ip-binding');
 const { SuspicionLedger, computeChallengeCost, BASE_MIN_AGE_MS } = require('./suspicion');
 const { detectInputForensics } = require('./inputforensics');
+const { annotateEvidenceFamilies } = require('./evidence-family');
 const { RedisState } = require('./redis-state');
 const { FingerprintStore } = require('./fingerprint-store');
 const { TokenStore } = require('./token-store');
@@ -151,7 +152,12 @@ function logVerdict(endpoint, siteKey, result) {
     recommendation: result.recommendation,
     categoryScores: result.categoryScores,
     detections: (result.detections || []).map((d) => {
-      const det = { category: d.category, score: d.score, confidence: d.confidence };
+      const det = {
+        category: d.category,
+        score: d.score,
+        confidence: d.confidence,
+        evidenceFamily: d.evidenceFamily
+      };
       if (VERDICT_LOG_INCLUDE_RAW) det.reason = d.reason;
       return det;
     })
@@ -752,6 +758,7 @@ async function runVerification(signals, ip, siteKey, userAgent, headers = {}, ja
   const advancedDetections = detection.analyzeAdvancedSignals(signals, userAgent);
   detections.push(...advancedDetections);
 
+  annotateEvidenceFamilies(detections);
   const categoryScores = calculateCategoryScores(detections);
   const finalScore = applyCorroborationFloor(
     applyDispositiveFloor(calculateFinalScore(categoryScores), detections),
