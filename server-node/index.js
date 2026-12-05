@@ -205,6 +205,7 @@ const {
 } = require('./engine');
 const { detectInputForensics } = require('./inputforensics');
 const { evaluateExperimental } = require('./experimental');
+const { annotateEvidenceFamilies } = require('./evidence-family');
 
 class ScoringEngine {
   constructor(options = {}) {
@@ -374,6 +375,7 @@ class ScoringEngine {
       if (hit) { deviceRateExceeded = true; detections.push(hit); }
     }
 
+    annotateEvidenceFamilies(detections);
     const categoryScores = calculateCategoryScores(detections, this.weights);
     const finalScore = applyCorroborationFloor(
       applyDispositiveFloor(calculateFinalScore(categoryScores, this.weights), detections),

@@ -15,6 +15,12 @@ reading would call major. Read the **Breaking** entries rather than the number.
 
 ## [Unreleased]
 
+### Added
+- Add a stable `evidenceFamily` to every returned detection in the Node.js, Go,
+  and Python servers. Families describe the underlying evidence provenance for
+  diagnostics and future calibration; this release does not change scoring,
+  thresholds, or recommendations.
+
 ### Fixed
 - Override the Nuxt development tree to `glob` 14.0.6 and `tar` 8.0.2,
   resolving GHSA-qxr8-q827-836c (CVE-2026-137196) and

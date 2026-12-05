@@ -164,9 +164,10 @@ func logVerdict(endpoint, siteKey string, result *VerificationResult) {
 	detections := make([]map[string]interface{}, 0, len(result.Detections))
 	for _, d := range result.Detections {
 		det := map[string]interface{}{
-			"category":   string(d.Category),
-			"score":      d.Score,
-			"confidence": d.Confidence,
+			"category":       string(d.Category),
+			"score":          d.Score,
+			"confidence":     d.Confidence,
+			"evidenceFamily": d.EvidenceFamily,
 		}
 		if verdictLogIncludeRaw {
 			det["reason"] = d.Reason
