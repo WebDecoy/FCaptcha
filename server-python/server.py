@@ -23,6 +23,7 @@ from collections import defaultdict, OrderedDict
 from admission import AdmissionLimiter
 from canvasstability import canvas_stability_evidence
 from identity import IDENTITY_POLICY, identity_observation
+from input_timing import INPUT_TIMING_POLICY, input_timing_observation
 
 from fastapi import FastAPI, Request, Response, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -1831,6 +1832,7 @@ def evaluate_experimental(signals: Dict, production_score: float, detections: Li
             "animation-consistency-v1": animation_observation(signals),
             IDENTITY_POLICY: identity_observation(signals, ja4),
             EXTERNAL_CDP_INPUT_POLICY: external_cdp_input_observation(signals),
+            INPUT_TIMING_POLICY: input_timing_observation(signals),
         },
     }
 
