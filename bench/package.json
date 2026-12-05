@@ -10,6 +10,7 @@
     "capture": "node capture/record.js",
     "community:coverage": "node tools/community-coverage.js",
     "community:prepare": "node tools/prepare-community-contribution.js",
+    "handoff:analyze": "node tools/analyze-handoff-captures.js",
     "install-browsers": "playwright install chromium",
     "test": "node --test lib/*.test.js"
   },
