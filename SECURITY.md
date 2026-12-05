@@ -82,8 +82,8 @@ is, older lines are not maintained — upgrade rather than expect a backport.
 
 | Version | Supported |
 |---------|-----------|
-| 1.53.x  | Yes       |
-| < 1.53  | No        |
+| 1.54.x  | Yes       |
+| < 1.54  | No        |
 
 ## Deployment notes that are security-relevant
 

@@ -15,6 +15,8 @@ reading would call major. Read the **Breaking** entries rather than the number.
 
 ## [Unreleased]
 
+## [1.54.0] — 2026-12-05
+
 ### Added
 - Add a stable `evidenceFamily` to every returned detection in the Node.js, Go,
   and Python servers. Families describe the underlying evidence provenance for
