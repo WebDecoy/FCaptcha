@@ -1,5 +1,6 @@
 'use strict';
 
+const { INPUT_TIMING_POLICY, inputTimingObservation } = require('./input-timing');
 const { identityObservation, IDENTITY_POLICY } = require('./identity');
 const { calculateCategoryScores, BEHAVIOURAL_CATEGORIES, CORROBORATION_AGREE_AT,
   CORROBORATION_FLOOR } = require('./engine');
@@ -95,6 +96,7 @@ function evaluateExperimental(signals, productionScore, detections, blocking = f
     }] : [],
     corroboratingCategories,
     observations: {
+      [INPUT_TIMING_POLICY]: inputTimingObservation(signals),
       [ANIMATION_POLICY]: animationObservation(signals),
       [IDENTITY_POLICY]: identityObservation(signals, context.ja4),
       [EXTERNAL_CDP_INPUT_POLICY]: externalCdpInputObservation(signals),

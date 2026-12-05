@@ -161,6 +161,7 @@ func evaluateExperimental(signals map[string]interface{}, productionScore float6
 		Mode: "observe", Policy: experimentalPolicy, Score: productionScore,
 		Detections: []ExperimentalDetection{}, CorroboratingCategories: []string{},
 		Observations: map[string]ExperimentalObservation{
+			inputTimingPolicy:          inputTimingObservation(signals),
 			"animation-consistency-v1": animationObservation(signals),
 			identityPolicy:             identityObservation(signals, ja4...),
 			externalCDPInputPolicy:     externalCDPInputObservation(signals),
