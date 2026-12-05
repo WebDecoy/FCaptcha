@@ -41,4 +41,35 @@ function inputTimingObservation(signals) {
   return result;
 }
 
-module.exports = { INPUT_TIMING_POLICY, inputTimingObservation };
+const COMPRESSED_FORM_POLICY = 'compressed-form-input-v1';
+
+// A burst of keyed form input accompanied by a short pointer click. Preserve
+// unknown for missing evidence, including clients without timing summaries.
+function compressedFormObservation(signals) {
+  const result = { mode: 'observe', status: 'unknown', detections: [] };
+  const b = signals?.behavioral;
+  const typing = signals?.formAnalysis?.typing;
+  const t = b?.inputForensics?.keyTiming;
+  const click = b?.clickData?.holdDuration;
+  if (!typing || t?.version !== 1 || !count(t.keydowns, 7, 200) ||
+      typing.inputEvents !== t.keydowns || typing.inputsWithoutKeys !== 0 ||
+      typing.pasteEvents !== 0 || typing.pasteInputs !== 0 ||
+      b.touchEvents !== 0 || b.pointerHasNonMouseType !== false ||
+      !number(click) || click <= 0) return result;
+
+  const valid = (s) => s && [s.min, s.mean, s.max].every(number) &&
+    s.min >= 0 && s.min <= s.mean && s.mean <= s.max && s.max > 0;
+  if (!valid(t.intervals) || !valid(t.holds) ||
+      t.intervals.samples !== t.keydowns - 1 ||
+      !count(t.holds.samples, 6, t.keydowns)) return result;
+
+  const compressed = t.intervals.max <= 5 && t.holds.max <= 5 && click <= 5;
+  result.status = compressed ? 'detected' : 'clear';
+  if (compressed) result.detections.push({
+    id: 'compressed-form-input',
+    reason: 'Repeated compressed keystrokes and a short mouse click during form input',
+  });
+  return result;
+}
+
+module.exports = { INPUT_TIMING_POLICY, inputTimingObservation, COMPRESSED_FORM_POLICY, compressedFormObservation };
