@@ -1,0 +1,138 @@
+{
+  "cases": [
+    {
+      "name": "human to agent",
+      "windows": {
+        "version": 1,
+        "quantumMs": 250,
+        "maxWindows": 48,
+        "truncated": false,
+        "windows": [
+          { "t": 1, "kind": "click", "events": 1, "humanEvidenceFamilies": ["pointer_path"], "agentEvidenceFamilies": [] },
+          { "t": 4, "kind": "key", "events": 4, "humanEvidenceFamilies": ["typing_cadence"], "agentEvidenceFamilies": [] },
+          { "t": 12, "kind": "click", "events": 1, "humanEvidenceFamilies": [], "agentEvidenceFamilies": ["pointer_provenance"] },
+          { "t": 15, "kind": "scroll", "events": 1, "humanEvidenceFamilies": [], "agentEvidenceFamilies": ["scroll_behavior"] }
+        ]
+      },
+      "status": "detected",
+      "actors": ["human", "agent"],
+      "directions": ["human_to_agent"],
+      "atQ": [12]
+    },
+    {
+      "name": "agent to human",
+      "windows": {
+        "version": 1,
+        "quantumMs": 250,
+        "maxWindows": 48,
+        "truncated": false,
+        "windows": [
+          { "t": 2, "kind": "click", "events": 1, "humanEvidenceFamilies": [], "agentEvidenceFamilies": ["pointer_provenance"] },
+          { "t": 9, "kind": "key", "events": 5, "humanEvidenceFamilies": ["typing_cadence"], "agentEvidenceFamilies": [] }
+        ]
+      },
+      "status": "detected",
+      "actors": ["agent", "human"],
+      "directions": ["agent_to_human"],
+      "atQ": [9]
+    },
+    {
+      "name": "human only",
+      "windows": {
+        "version": 1,
+        "quantumMs": 250,
+        "maxWindows": 48,
+        "truncated": false,
+        "windows": [
+          { "t": 1, "kind": "key", "events": 6, "humanEvidenceFamilies": ["typing_cadence"], "agentEvidenceFamilies": [] },
+          { "t": 6, "kind": "scroll", "events": 8, "humanEvidenceFamilies": ["scroll_behavior"], "agentEvidenceFamilies": [] }
+        ]
+      },
+      "status": "clear",
+      "actors": ["human"],
+      "directions": [],
+      "atQ": []
+    },
+    {
+      "name": "unknown does not bridge actors",
+      "windows": {
+        "version": 1,
+        "quantumMs": 250,
+        "maxWindows": 48,
+        "truncated": false,
+        "windows": [
+          { "t": 1, "kind": "key", "events": 4, "humanEvidenceFamilies": ["typing_cadence"], "agentEvidenceFamilies": [] },
+          { "t": 5, "kind": "touch", "events": 1, "humanEvidenceFamilies": [], "agentEvidenceFamilies": [] },
+          { "t": 8, "kind": "click", "events": 1, "humanEvidenceFamilies": [], "agentEvidenceFamilies": ["pointer_provenance"] }
+        ]
+      },
+      "status": "clear",
+      "actors": ["human", "unknown", "agent"],
+      "directions": [],
+      "atQ": []
+    },
+    {
+      "name": "conflicting support stays unknown",
+      "windows": {
+        "version": 1,
+        "quantumMs": 250,
+        "maxWindows": 48,
+        "truncated": false,
+        "windows": [
+          { "t": 1, "kind": "click", "events": 1, "humanEvidenceFamilies": ["pointer_path"], "agentEvidenceFamilies": ["pointer_provenance"] }
+        ]
+      },
+      "status": "unknown",
+      "actors": ["unknown"],
+      "directions": [],
+      "atQ": []
+    },
+    {
+      "name": "truncated clear prefix is unknown",
+      "windows": {
+        "version": 1,
+        "quantumMs": 250,
+        "maxWindows": 48,
+        "truncated": true,
+        "windows": [
+          { "t": 1, "kind": "key", "events": 4, "humanEvidenceFamilies": ["typing_cadence"], "agentEvidenceFamilies": [] }
+        ]
+      },
+      "status": "unknown",
+      "actors": ["human"],
+      "directions": [],
+      "atQ": []
+    },
+    {
+      "name": "malformed evidence is unknown",
+      "windows": {
+        "version": 1,
+        "quantumMs": 250,
+        "maxWindows": 48,
+        "truncated": false,
+        "windows": [
+          { "t": 1, "kind": "click", "events": 1, "humanEvidenceFamilies": [], "agentEvidenceFamilies": ["invented"] }
+        ]
+      },
+      "status": "unknown",
+      "actors": [],
+      "directions": [],
+      "atQ": []
+    },
+    {
+      "name": "missing truncation marker is unknown",
+      "windows": {
+        "version": 1,
+        "quantumMs": 250,
+        "maxWindows": 48,
+        "windows": [
+          { "t": 1, "kind": "click", "events": 1, "humanEvidenceFamilies": ["pointer_path"], "agentEvidenceFamilies": [] }
+        ]
+      },
+      "status": "unknown",
+      "actors": [],
+      "directions": [],
+      "atQ": []
+    }
+  ]
+}

@@ -10,6 +10,7 @@ const {
 } = require('./experimental');
 const { createScoringEngine } = require('./index');
 const { experimentalBlockingEnabled } = require('./config');
+const { HANDOFF_POLICY } = require('./handoff');
 const fixtures = require('../test/fixtures/experimental-scoring.json');
 
 for (const fixture of fixtures.cases) {
@@ -17,13 +18,18 @@ for (const fixture of fixtures.cases) {
     const before = JSON.stringify(fixture);
     const observe = evaluateExperimental(fixture.signals, fixture.productionScore, fixture.detections);
     const block = evaluateExperimental(fixture.signals, fixture.productionScore, fixture.detections, true);
-    const withoutExternalCdp = (result) => {
-      const { [EXTERNAL_CDP_INPUT_POLICY]: observation, ...observations } = result.observations;
+    const withoutNewObservations = (result) => {
+      const {
+        [EXTERNAL_CDP_INPUT_POLICY]: observation,
+        [HANDOFF_POLICY]: handoff,
+        ...observations
+      } = result.observations;
       assert.equal(observation.mode, 'observe');
+      assert.equal(handoff.mode, 'observe');
       return { ...result, observations };
     };
-    assert.deepEqual(withoutExternalCdp(observe), fixture.expected);
-    assert.deepEqual(withoutExternalCdp(block), { ...fixture.expected, mode: 'block' });
+    assert.deepEqual(withoutNewObservations(observe), fixture.expected);
+    assert.deepEqual(withoutNewObservations(block), { ...fixture.expected, mode: 'block' });
     assert.equal(JSON.stringify(fixture), before, 'observations must not mutate production inputs');
   });
 }

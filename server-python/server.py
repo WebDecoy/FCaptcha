@@ -25,6 +25,7 @@ from canvasstability import canvas_stability_evidence
 from identity import IDENTITY_POLICY, identity_observation
 from input_timing import INPUT_TIMING_POLICY, input_timing_observation
 from evidence_family import annotate_evidence_families
+from handoff import HANDOFF_POLICY, handoff_observation
 
 from fastapi import FastAPI, Request, Response, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -1842,6 +1843,7 @@ def evaluate_experimental(signals: Dict, production_score: float, detections: Li
             IDENTITY_POLICY: identity_observation(signals, ja4),
             EXTERNAL_CDP_INPUT_POLICY: external_cdp_input_observation(signals),
             INPUT_TIMING_POLICY: input_timing_observation(signals),
+            HANDOFF_POLICY: handoff_observation(signals),
         },
     }
 

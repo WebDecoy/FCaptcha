@@ -202,6 +202,139 @@
   // Keys whose hold says nothing about typing: held across other presses.
   const KEY_HOLD_EXCLUDED = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'NumLock', 'ScrollLock']);
 
+  // Content-free, bounded action summaries for the observe-only actor timeline.
+  // No coordinates, keys, text, field names, selectors, or DOM content leave
+  // this collector. Ambiguous input deliberately remains unknown.
+  class ActionWindowCollector {
+    constructor() {
+      this.startedAt = performance.now();
+      this.windows = [];
+      this.truncated = false;
+      this.pointerMoves = [];
+      this.keyDowns = new Map();
+      this.lastScroll = null;
+    }
+
+    _window(kind, now, mergeWithin = 0) {
+      const last = this.windows[this.windows.length - 1];
+      if (mergeWithin > 0 && last && last.kind === kind && now - last.lastAt <= mergeWithin) {
+        last.lastAt = now;
+        return last;
+      }
+      if (this.windows.length >= 48) {
+        this.truncated = true;
+        return null;
+      }
+      const window = {
+        t: Math.min(65535, Math.max(0, Math.floor((now - this.startedAt) / 250))),
+        kind, events: 0, firstAt: now, lastAt: now,
+        humanEvidenceFamilies: new Set(), agentEvidenceFamilies: new Set()
+      };
+      this.windows.push(window);
+      return window;
+    }
+
+    recordPointerMove(now, coalesced, zeroMovement) {
+      this.pointerMoves.push({ t: now, coalesced, zeroMovement });
+      if (this.pointerMoves.length > 16) this.pointerMoves.shift();
+    }
+
+    recordClick(now, teleport) {
+      const window = this._window('click', now);
+      if (!window) return;
+      window.events = 1;
+      const recent = this.pointerMoves.filter((move) => now >= move.t && now - move.t <= 1000);
+      if (recent.length >= 3 && recent[recent.length - 1].t - recent[0].t >= 32 &&
+          recent.some((move) => move.coalesced > 1) && !recent.some((move) => move.zeroMovement)) {
+        window.humanEvidenceFamilies.add('pointer_path');
+      }
+      const last = recent[recent.length - 1];
+      if (teleport || (last && now - last.t <= 50 && last.coalesced <= 1 && last.zeroMovement)) {
+        window.agentEvidenceFamilies.add('pointer_provenance');
+      }
+      this.pointerMoves = [];
+    }
+
+    recordKeyDown(e, now) {
+      if (e.repeat || KEY_HOLD_EXCLUDED.has(e.key)) return;
+      const keyId = e.code || e.key;
+      if (!keyId) return;
+      const window = this._window('key', now, 1000);
+      if (!window) return;
+      window.events++;
+      if (!window.keyTimes) window.keyTimes = [];
+      if (!window.holds) window.holds = [];
+      window.keyTimes.push(now);
+      this.keyDowns.set(keyId, { at: now, window });
+    }
+
+    recordKeyUp(e, now) {
+      const keyId = e.code || e.key;
+      const press = this.keyDowns.get(keyId);
+      if (!press) return;
+      this.keyDowns.delete(keyId);
+      const hold = now - press.at;
+      if (hold > 0 && hold < 2000) press.window.holds.push(hold);
+    }
+
+    recordScroll(now, x, y) {
+      const window = this._window('scroll', now, 250);
+      if (!window) return;
+      window.events++;
+      const prior = this.lastScroll;
+      const step = prior ? Math.abs(x - prior.x) + Math.abs(y - prior.y) : 0;
+      window.maxStep = Math.max(window.maxStep || 0, step);
+      this.lastScroll = { x, y };
+    }
+
+    recordTouch(e, now, touch) {
+      const window = this._window('touch', now, e.type === 'touchstart' ? 0 : 750);
+      if (!window) return;
+      window.events++;
+      const force = typeof touch.force === 'number' ? touch.force : 0;
+      const radius = Math.max(typeof touch.radiusX === 'number' ? touch.radiusX : 0,
+        typeof touch.radiusY === 'number' ? touch.radiusY : 0);
+      window.forceMin = Math.min(window.forceMin ?? force, force);
+      window.forceMax = Math.max(window.forceMax ?? force, force);
+      window.radiusMin = Math.min(window.radiusMin ?? radius, radius);
+      window.radiusMax = Math.max(window.radiusMax ?? radius, radius);
+      window.multiTouch = window.multiTouch || Boolean(e.touches && e.touches.length > 1);
+    }
+
+    analyze() {
+      const windows = this.windows.map((window) => {
+        if (window.kind === 'key' && window.holds && window.holds.length >= 3) {
+          const plausible = window.holds.filter((hold) => hold >= 20 && hold <= 500);
+          const range = Math.max(...window.holds) - Math.min(...window.holds);
+          if (plausible.length >= 2 && range >= 5) window.humanEvidenceFamilies.add('typing_cadence');
+          if (window.holds.every((hold) => hold <= 5)) window.agentEvidenceFamilies.add('typing_cadence');
+        }
+        if (window.kind === 'scroll') {
+          if (window.events >= 3 && window.lastAt - window.firstAt >= 32) {
+            window.humanEvidenceFamilies.add('scroll_behavior');
+          } else if (window.events === 1 && (window.maxStep || 0) >= 300) {
+            window.agentEvidenceFamilies.add('scroll_behavior');
+          }
+        }
+        if (window.kind === 'touch' && window.events >= 3 &&
+            (window.multiTouch || window.forceMax - window.forceMin > 0.05 || window.radiusMax - window.radiusMin > 1)) {
+          window.humanEvidenceFamilies.add('touch_provenance');
+        }
+        return {
+          t: window.t, kind: window.kind, events: Math.min(255, window.events),
+          humanEvidenceFamilies: Array.from(window.humanEvidenceFamilies).sort(),
+          agentEvidenceFamilies: Array.from(window.agentEvidenceFamilies).sort()
+        };
+      });
+      const result = { version: 1, quantumMs: 250, maxWindows: 48, truncated: this.truncated, windows };
+      while (JSON.stringify(result).length > 8192 && result.windows.length) {
+        result.windows.pop();
+        result.truncated = true;
+      }
+      return result;
+    }
+  }
+
   class BehavioralCollector {
     constructor() {
       this.mousePositions = [];
@@ -252,6 +385,7 @@
       // Global, content-free key timing. Per-field cadence intentionally stays
       // textarea-only, but fixed-delay browser actuation can target any input.
       this._typingKeyDowns = [];
+      this._actionWindows = new ActionWindowCollector();
     }
 
     // Record any user-input event on a single timeline so the server can spot
@@ -318,10 +452,12 @@
       // Teleport click: mousedown landing far from the last observed mouse
       // position with no intervening movement = injected click (computer-use
       // agents dispatch a click at coordinates without an approach path).
+      let teleport = false;
       if (this.lastMousePos) {
         const d = Math.hypot(e.clientX - this.lastMousePos.x, e.clientY - this.lastMousePos.y);
-        if (d > 150) this._teleportClicks++;
+        if (d > 150) { this._teleportClicks++; teleport = true; }
       }
+      this._actionWindows.recordClick(now, teleport);
       this.clickData = {
         x: e.clientX,
         y: e.clientY,
@@ -340,6 +476,7 @@
     recordScroll(_e) {
       const now = performance.now();
       this._markActivity(now);
+      this._actionWindows.recordScroll(now, window.scrollX, window.scrollY);
       this.scrollEvents.push({
         x: window.scrollX,
         y: window.scrollY,
@@ -360,11 +497,13 @@
       if (!keyId || KEY_HOLD_EXCLUDED.has(e.key)) return;
       if (e.type === 'keydown') {
         if (!e.repeat) {
+          this._actionWindows.recordKeyDown(e, now);
           this._keyDownAt.set(keyId, now);
           this._typingKeyDowns.push(now);
           if (this._typingKeyDowns.length > 200) this._typingKeyDowns.shift();
         }
       } else if (e.type === 'keyup') {
+        this._actionWindows.recordKeyUp(e, now);
         const downAt = this._keyDownAt.get(keyId);
         if (downAt === undefined) return;
         this._keyDownAt.delete(keyId);
@@ -374,18 +513,20 @@
     }
 
     recordTouch(e) {
-      this._markActivity(performance.now());
+      const now = performance.now();
+      this._markActivity(now);
       const touches = (e.touches && e.touches.length) ? e.touches : e.changedTouches;
       if (!touches || touches.length === 0) return;
       if (touches.length > 1) this.touchMultiTouchSeen = true;
 
       const touch = touches[0];
+      this._actionWindows.recordTouch(e, now, touch);
       if (typeof touch.identifier === 'number') this.touchIdentifiers.add(touch.identifier);
 
       this.touchEvents.push({
         x: touch.clientX,
         y: touch.clientY,
-        t: performance.now(),
+        t: now,
         force: typeof touch.force === 'number' ? touch.force : 0,
         radiusX: typeof touch.radiusX === 'number' ? touch.radiusX : 0,
         radiusY: typeof touch.radiusY === 'number' ? touch.radiusY : 0,
@@ -439,6 +580,7 @@
         };
         this._ptrLastX = e.clientX;
         this._ptrLastY = e.clientY;
+        this._actionWindows.recordPointerMove(now, coalescedCount, zeroMovement);
       }
 
       this.pointerPoints.push({
@@ -732,6 +874,7 @@
         clickData: this.clickData,
         interactionDuration: Date.now() - this.startTime,
         inputForensics: this._analyzeInputForensics(),
+        actionWindows: this._actionWindows.analyze(),
         ...touchAnalysis,
         ...pointerAnalysis
       };
@@ -1024,6 +1167,7 @@
         touchEvents: this.touchEvents.length, focusEvents: this.focusEvents.length,
         clickData: this.clickData, interactionDuration: Date.now() - this.startTime,
         inputForensics: this._analyzeInputForensics(),
+        actionWindows: this._actionWindows.analyze(),
         ...this._analyzeTouchPoints(this.touchEvents),
         ...this._analyzePointerPoints(this.pointerPoints)
       };
