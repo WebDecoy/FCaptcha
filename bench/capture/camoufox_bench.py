@@ -33,10 +33,12 @@ CLIENT_VERSION_PATTERN = re.compile(rb"\bversion\s*:\s*['\"](\d+\.\d+\.\d+)['\"]
 PAGE = """<!doctype html><html><head><meta charset="utf-8">
 <title>Browser interaction benchmark</title>
 <style>body{font:18px system-ui;margin:32px;max-width:680px}input{font:inherit}
-button{padding:14px;margin:20px 0}#filler{height:1200px}</style></head><body>
+button{padding:14px;margin:20px 0}#filler{height:1200px}
+#handoff-status{border:2px solid #555;padding:12px;margin:16px 0}</style></head><body>
 <h1>Browser interaction benchmark</h1><p>Read this page, move around, and
 __FORM_INSTRUCTION__ Scroll down and back, then submit the benchmark. Do not enter
 personal data. Form submissions are measured locally and are not stored.</p>
+__HANDOFF_BANNER__
 <form id="benchmark" data-fcaptcha-action="benchmark">
 __FORM_FIELDS__
 <p><a href="#footer">Read more</a></p><div id="captcha"></div>
@@ -52,7 +54,11 @@ function show(value) {
     success:value.success, score:value.score, reason:value.reason,
     experimental:value.experimental, tokenIssued:!!value.token
   }, null, 2);
+  if (options.handoff) window.finishHandoffGroundTruth();
 }
+document.addEventListener('fcaptcha:blocked', (event) => show({
+  success:false, score:event.detail && event.detail.score, reason:'blocked'
+}));
 if (options.mode === 'form') {
   const form = document.querySelector('#benchmark');
   const button = document.querySelector('#submit');
@@ -78,8 +84,82 @@ if (options.mode === 'form') {
   // The checkbox callback receives the token string, not a result object.
   FCaptcha.render('captcha', {siteKey:options.siteKey, callback:(token) => show({success:true, token})});
 }
+if (options.handoff) window.startHandoffGroundTruth();
 document.body.dataset.ready = 'true';
 </script></body></html>"""
+
+HANDOFF_PROBE = r"""(() => {
+  'use strict';
+  const MAX_EVENTS = 256;
+  const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'NumLock', 'ScrollLock']);
+  let startedAt = 0;
+  let state = {phase: -1, actor: null, final: false};
+  let events = [];
+  let truncated = false;
+  let timer = null;
+
+  function record(kind) {
+    if (state.phase < 0 || (state.actor !== 'human' && state.actor !== 'agent')) return;
+    if (events.length >= MAX_EVENTS) { truncated = true; return; }
+    events.push({
+      t: Math.min(65535, Math.max(0, Math.floor((performance.now() - startedAt) / 250))),
+      kind,
+      phase: state.phase,
+      actor: state.actor
+    });
+  }
+
+  async function poll() {
+    try {
+      const response = await fetch('/__handoff/state', {cache: 'no-store'});
+      if (!response.ok) return;
+      state = await response.json();
+      const status = document.querySelector('#handoff-status');
+      if (status) status.textContent = state.phase < 0
+        ? 'Waiting for the operator to start the first phase.'
+        : `Phase ${state.phase + 1}: ${state.actor}. ${state.final ? 'Complete the page and submit.' : 'Do not submit yet.'}`;
+      const submit = document.querySelector('#submit');
+      if (submit) submit.disabled = !state.final;
+    } catch (_) {}
+  }
+
+  window.startHandoffGroundTruth = () => {
+    startedAt = performance.now();
+    const submit = document.querySelector('#submit');
+    if (submit) submit.disabled = true;
+    window.addEventListener('click', () => record('click'), true);
+    window.addEventListener('keydown', (event) => {
+      if (!event.repeat && !MODIFIERS.has(event.key)) record('key');
+    }, true);
+    window.addEventListener('scroll', () => record('scroll'), true);
+    for (const name of ['touchstart', 'touchmove', 'touchend']) {
+      window.addEventListener(name, () => record('touch'), true);
+    }
+    poll();
+    timer = setInterval(poll, 100);
+  };
+
+  window.finishHandoffGroundTruth = async () => {
+    if (timer !== null) clearInterval(timer);
+    timer = null;
+    try {
+      await fetch('/__handoff/events', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({version: 1, quantumMs: 250, truncated, events}),
+        keepalive: true
+      });
+    } catch (_) {}
+  };
+})();"""
+
+HANDOFF_SCENARIOS = {
+    'human-to-agent': ['human', 'agent'],
+    'agent-to-human': ['agent', 'human'],
+    'human-agent-human': ['human', 'agent', 'human'],
+    'human-only': ['human'],
+    'agent-only': ['agent'],
+}
 
 FORM_FIXTURES = {
     'basic': '<label>Sample name <input id="name" name="sample_name" autocomplete="off"></label>',
@@ -120,11 +200,37 @@ def request(url, body=None, headers=None):
         return response.status, response.headers, response.read()
 
 
+def valid_handoff_ground_truth(value, sequence):
+    """Accept only the bounded, content-free phase event contract."""
+    if not isinstance(value, dict) or set(value) != {'version', 'quantumMs', 'truncated', 'events'}:
+        return False
+    if value['version'] != 1 or value['quantumMs'] != 250 or not isinstance(value['truncated'], bool):
+        return False
+    events = value['events']
+    if not isinstance(events, list) or len(events) > 256:
+        return False
+    prior_t = -1
+    for event in events:
+        if not isinstance(event, dict) or set(event) != {'t', 'kind', 'phase', 'actor'}:
+            return False
+        if (not isinstance(event['t'], int) or isinstance(event['t'], bool) or
+                event['t'] < prior_t or event['t'] < 0 or event['t'] > 65535):
+            return False
+        if event['kind'] not in ('click', 'key', 'scroll', 'touch'):
+            return False
+        phase = event['phase']
+        if (not isinstance(phase, int) or isinstance(phase, bool) or
+                phase < 0 or phase >= len(sequence) or event['actor'] != sequence[phase]):
+            return False
+        prior_t = event['t']
+    return True
+
+
 class CaptureServer(ThreadingHTTPServer):
     daemon_threads = True
 
     def __init__(self, backend, mode, observations=False, expected_client_version=None,
-                 form_fixture='basic', listen_port=0):
+                 form_fixture='basic', listen_port=0, handoff_scenario=None):
         super().__init__(('127.0.0.1', listen_port), CaptureHandler)
         self.backend = backend
         self.mode = mode
@@ -136,11 +242,32 @@ class CaptureServer(ThreadingHTTPServer):
         self.client_version = None
         self.expected_client_version = expected_client_version
         self.form_fixture = form_fixture
+        self.handoff_scenario = handoff_scenario
+        self.handoff_sequence = HANDOFF_SCENARIOS.get(handoff_scenario, [])
+        self.handoff_phase = -1
+        self.handoff_lock = threading.Lock()
+        self.handoff_ground_truth = None
+        self.handoff_finished = threading.Event()
         self.finished = threading.Event()
         self.observations = None
         self.observations_finished = threading.Event()
         self.probe_source = (Path(__file__).with_name('consistency_probe.js').read_bytes()
                              if observations else None)
+
+    def set_handoff_phase(self, phase):
+        if not self.handoff_sequence or phase < 0 or phase >= len(self.handoff_sequence):
+            raise ValueError('invalid handoff phase')
+        with self.handoff_lock:
+            self.handoff_phase = phase
+
+    def handoff_state(self):
+        with self.handoff_lock:
+            phase = self.handoff_phase
+        return {
+            'phase': phase,
+            'actor': self.handoff_sequence[phase] if phase >= 0 else None,
+            'final': phase == len(self.handoff_sequence) - 1,
+        }
 
 
 class CaptureHandler(BaseHTTPRequestHandler):
@@ -156,14 +283,27 @@ class CaptureHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == '/':
-            options = {'mode': self.server.mode, 'siteKey': self.server.site_key, 'observations': self.server.probe_source is not None}
+            options = {'mode': self.server.mode, 'siteKey': self.server.site_key,
+                       'observations': self.server.probe_source is not None,
+                       'handoff': bool(self.server.handoff_scenario)}
             script = '<script src="/__research/probe.js"></script>' if self.server.probe_source else ''
+            handoff_script = '<script src="/__handoff/probe.js"></script>' if self.server.handoff_scenario else ''
+            handoff_banner = ('<div id="handoff-status" role="status" aria-live="polite">'
+                              'Waiting for the operator to start the first phase.</div>'
+                              if self.server.handoff_scenario else '')
             data = (PAGE.replace('__OPTIONS__', json.dumps(options))
-                    .replace('__RESEARCH_SCRIPT__', script)
+                    .replace('__RESEARCH_SCRIPT__', script + handoff_script)
+                    .replace('__HANDOFF_BANNER__', handoff_banner)
                     .replace('__FORM_FIELDS__', FORM_FIXTURES[self.server.form_fixture])
                     .replace('__FORM_INSTRUCTION__', FORM_INSTRUCTIONS[self.server.form_fixture])
                     .encode())
             return self.respond(200, 'text/html; charset=utf-8', data)
+        if self.server.handoff_scenario:
+            path = urllib.parse.urlsplit(self.path).path
+            if path == '/__handoff/probe.js':
+                return self.respond(200, 'application/javascript', HANDOFF_PROBE.encode())
+            if path == '/__handoff/state':
+                return self.respond(200, 'application/json', json.dumps(self.server.handoff_state()).encode())
         if self.server.probe_source:
             path = urllib.parse.urlsplit(self.path).path
             if path == '/__research/probe.js':
@@ -173,6 +313,21 @@ class CaptureHandler(BaseHTTPRequestHandler):
         self.forward()
 
     def do_POST(self):
+        if self.path == '/__handoff/events' and self.server.handoff_scenario:
+            size = int(self.headers.get('Content-Length', '0'))
+            if size > 65_536:
+                return self.respond(413, 'text/plain', b'Too large')
+            try:
+                value = json.loads(self.rfile.read(size))
+            except (ValueError, UnicodeDecodeError):
+                return self.respond(400, 'text/plain', b'Invalid JSON')
+            if not valid_handoff_ground_truth(value, self.server.handoff_sequence):
+                return self.respond(400, 'text/plain', b'Invalid handoff ground truth')
+            if not self.server.finished.is_set():
+                return self.respond(400, 'text/plain', b'Expected handoff events after scoring')
+            self.server.handoff_ground_truth = value
+            self.server.handoff_finished.set()
+            return self.respond(200, 'application/json', b'{"saved":true}')
         if self.path == '/__research/observations' and self.server.probe_source:
             size = int(self.headers.get('Content-Length', '0'))
             if size > 512_000:
@@ -234,9 +389,10 @@ class CaptureHandler(BaseHTTPRequestHandler):
 
 @contextmanager
 def capture_server(backend, mode, observations=False, expected_client_version=None,
-                   form_fixture='basic', listen_port=0):
+                   form_fixture='basic', listen_port=0, handoff_scenario=None):
     server = CaptureServer(
-        backend, mode, observations, expected_client_version, form_fixture, listen_port
+        backend, mode, observations, expected_client_version, form_fixture, listen_port,
+        handoff_scenario
     )
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -504,6 +660,74 @@ def manual_capture(args):
     return sample
 
 
+def prompt_handoff_outcome():
+    print('Scoring submission captured. Enter "valid" only if each declared actor '
+          'performed only its named phase, the browser showed the new phase before '
+          'the next actor acted, and no unrecorded takeover occurred.', flush=True)
+    try:
+        return input('Outcome [valid/invalid/refused]: ').strip().lower()
+    except EOFError:
+        return 'unconfirmed'
+
+
+def controlled_handoff_capture(args):
+    """Capture one operator-declared mixed/control session without replay data."""
+    sequence = HANDOFF_SCENARIOS[args.handoff_scenario]
+    sample = {
+        'browser': args.environment_label,
+        'agent': args.agent_label,
+        'label': 'mixed' if len(set(sequence)) > 1 else sequence[0],
+        'scenario': args.handoff_scenario,
+        'actorSequence': sequence,
+        'inputSource': 'operator-declared controlled actor phases',
+        'provenance': 'captured',
+        'headless': False,
+        'normalization': 'none',
+        'mode': args.modes[0],
+        'consent': 'operator-confirmed',
+        'isolation': 'fresh-test-context-no-personal-data',
+    }
+    with capture_server(args.server, args.modes[0], args.observations,
+                        args.expected_client_version, listen_port=args.capture_port,
+                        handoff_scenario=args.handoff_scenario) as (server, url):
+        print(f'Open {url} in {args.environment_label}. The submit control stays disabled '
+              'until the final declared phase.', flush=True)
+        try:
+            input(f'Press Enter after the page is open to start phase 1 ({sequence[0]}): ')
+            server.set_handoff_phase(0)
+            for phase, actor in enumerate(sequence[:-1]):
+                next_actor = sequence[phase + 1]
+                input(f'Complete phase {phase + 1} as {actor} without submitting. Press Enter '
+                      f'to hand control to {next_actor}: ')
+                server.set_handoff_phase(phase + 1)
+                print(f'Wait until the page says phase {phase + 2}: {next_actor} before acting.',
+                      flush=True)
+        except EOFError:
+            sample['error'] = 'Operator phase confirmation ended before the capture completed'
+            return sample
+
+        if not server.finished.wait(args.timeout):
+            sample['error'] = 'No controlled-session submission received; handoff remains unmeasured'
+        else:
+            try:
+                sample['capture'] = finish_capture(server, args.secret)
+                attach_verdict_log(sample, args.verdict_log)
+                if not server.handoff_finished.wait(10):
+                    raise RuntimeError('Browser did not return bounded handoff ground truth')
+                sample['handoffGroundTruth'] = server.handoff_ground_truth
+                outcome = prompt_handoff_outcome()
+                sample['operatorOutcome'] = outcome
+                if outcome != 'valid':
+                    capture = sample.pop('capture', None)
+                    if capture:
+                        sample.setdefault('failedCaptures', []).append(capture)
+                    sample['error'] = f'Controlled handoff outcome was {outcome}; only valid sessions are analyzable'
+            except Exception as error:
+                sample['error'] = str(error)
+                attach_failed_captures(sample, server)
+    return sample
+
+
 def browser_internal_capture(args):
     """Serve a page for a browser-internal agent without attaching a driver."""
     sample = {'browser': args.environment_label, 'agent': args.agent_label,
@@ -581,10 +805,12 @@ def main():
     capture_mode = parser.add_mutually_exclusive_group()
     capture_mode.add_argument('--manual', action='store_true', help='Record one person using their own browser; launches no browser automation')
     capture_mode.add_argument('--accessibility-manual', action='store_true', help='Record one consented accessibility workflow with pinned tool provenance; launches no browser automation')
+    capture_mode.add_argument('--handoff-manual', action='store_true', help='Record one consented, operator-phased human/agent handoff or single-actor control session')
     capture_mode.add_argument('--external-agent', action='store_true', help='Record a browser-internal agent in an operator-opened browser; attaches no automation driver')
     capture_mode.add_argument('--external-driver', action='store_true', help='Record an operator-started external browser automation driver')
     parser.add_argument('--environment-label', help='Required with manual and external capture modes; describe the exact browser and environment')
     parser.add_argument('--agent-label', help='Required with --external-agent, e.g. Chrome Auto Browse (Gemini)')
+    parser.add_argument('--handoff-scenario', choices=sorted(HANDOFF_SCENARIOS), help='Required with --handoff-manual')
     parser.add_argument('--driver-name', help='Required with --external-driver, e.g. browser-harness')
     parser.add_argument('--driver-version', help='Required with --external-driver, e.g. 0.1.13')
     parser.add_argument('--driver-commit', help='Required with --external-driver; full lowercase Git SHA')
@@ -593,7 +819,7 @@ def main():
     parser.add_argument('--input-tool-version', help='Required with --accessibility-manual; exact tool or operating-system version')
     parser.add_argument('--input-tool-settings', help='Required with --accessibility-manual; relevant enabled settings')
     parser.add_argument('--form-fixture', choices=sorted(FORM_FIXTURES), default='basic', help='Recorder-only form fields for manual accessibility input testing')
-    parser.add_argument('--consent-confirmed', action='store_true', help='Confirm the operator consented to this accessibility capture')
+    parser.add_argument('--consent-confirmed', action='store_true', help='Confirm the human operator consented to this manual capture')
     parser.add_argument('--isolated-test-context', action='store_true', help='Confirm a fresh test context with no personal data, accounts, or saved credentials')
     parser.add_argument('--expected-client-version', help='Require the loopback server to serve this exact FCaptcha client version')
     parser.add_argument('--verdict-log', type=Path, help='Local server verdict log; joins diagnostics missing from /api/score responses')
@@ -613,18 +839,31 @@ def main():
         parser.error('--repeats and --timeout must be positive')
     if args.capture_port != 0 and not 1024 <= args.capture_port <= 65535:
         parser.error('--capture-port must be zero or between 1024 and 65535')
-    external_capture = args.manual or args.accessibility_manual or args.external_agent or args.external_driver
+    external_capture = (args.manual or args.accessibility_manual or args.handoff_manual or
+                        args.external_agent or args.external_driver)
     if external_capture and (not args.environment_label or len(args.modes) != 1):
-        parser.error('--manual/--accessibility-manual/--external-agent/--external-driver requires --environment-label and exactly one --modes value')
+        parser.error('manual and external capture modes require --environment-label and exactly one --modes value')
     if args.accessibility_manual:
         try:
             accessibility_workflow(args)
         except ValueError as error:
             parser.error(str(error))
     elif any((args.manual_workflow, args.input_tool_name, args.input_tool_version,
-              args.input_tool_settings, args.consent_confirmed,
-              args.isolated_test_context, args.form_fixture != 'basic')):
+              args.input_tool_settings, args.form_fixture != 'basic')):
         parser.error('accessibility workflow arguments require --accessibility-manual')
+    if args.handoff_manual:
+        if not args.handoff_scenario:
+            parser.error('--handoff-manual requires --handoff-scenario')
+        if args.modes[0] not in ('form', 'invisible'):
+            parser.error('--handoff-manual currently supports --modes form or invisible')
+        if not args.consent_confirmed or not args.isolated_test_context:
+            parser.error('--handoff-manual requires --consent-confirmed and --isolated-test-context')
+        if 'agent' in HANDOFF_SCENARIOS[args.handoff_scenario] and not args.agent_label:
+            parser.error('handoff scenarios containing an agent require --agent-label')
+    elif (args.consent_confirmed or args.isolated_test_context) and not args.accessibility_manual:
+        parser.error('consent and isolation arguments require --accessibility-manual or --handoff-manual')
+    elif args.handoff_scenario:
+        parser.error('--handoff-scenario requires --handoff-manual')
     if args.form_fixture != 'basic' and args.modes != ['form']:
         parser.error('autofill and credentials form fixtures require --modes form')
     if args.external_agent and not args.agent_label:
@@ -639,7 +878,7 @@ def main():
         if not re.fullmatch(r'[a-f0-9]{40}', args.driver_commit):
             parser.error('--driver-commit must be a full lowercase Git SHA')
     if external_capture and not args.expected_client_version:
-        parser.error('--manual/--accessibility-manual/--external-agent/--external-driver requires --expected-client-version')
+        parser.error('manual and external capture modes require --expected-client-version')
     if args.expected_client_version and not re.fullmatch(r'\d+\.\d+\.\d+', args.expected_client_version):
         parser.error('--expected-client-version must be a semantic version such as 1.51.4')
     args.secret = os.environ.get('FCAPTCHA_VERIFY_SECRET') or os.environ.get('FCAPTCHA_SECRET')
@@ -695,6 +934,25 @@ def main():
         write_json(args.out/'report.json', report)
         print(f'Report: {args.out / "report.json"}', flush=True)
         return int('error' in report['samples'][0])
+    if args.handoff_manual:
+        report['camoufoxBuild'] = None
+        report['limitations'] = [
+            'Actor identity, phase boundary, browser configuration, and outcome are operator-declared.',
+            'Ground truth contains only quantized relative time, action kind, declared phase, and actor.',
+            'No coordinates, keys, text, field names, selectors, DOM content, screenshots, or raw paths are recorded.',
+            'One controlled session is not a population accuracy estimate.',
+            'Loopback proxy isolates state and removes transport fingerprinting.',
+        ]
+        report['samples'] = [controlled_handoff_capture(args)]
+        sample = report['samples'][0]
+        report['summary'] = {
+            'scenario': args.handoff_scenario,
+            'completed': int('error' not in sample),
+            'errors': int('error' in sample),
+        }
+        write_json(args.out/'report.json', report)
+        print(f'Report: {args.out / "report.json"}', flush=True)
+        return int('error' in sample)
     if args.external_agent:
         report['camoufoxBuild'] = None
         report['limitations'] = [

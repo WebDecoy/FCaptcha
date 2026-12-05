@@ -13,6 +13,7 @@ import urllib.request
 from camoufox_bench import (
     CLIENT_VERSION_PATTERN,
     FORM_FIXTURES,
+    HANDOFF_SCENARIOS,
     PAGE,
     accessibility_workflow,
     attach_failed_captures,
@@ -21,6 +22,7 @@ from camoufox_bench import (
     finish_capture,
     record_operator_outcome,
     summarize,
+    valid_handoff_ground_truth,
 )
 
 
@@ -90,6 +92,7 @@ class MeasurementTests(unittest.TestCase):
         self.assertIn("options.mode === 'form'", PAGE)
         self.assertIn('autoScore:true', PAGE)
         self.assertIn("new FormData(form).get('fcaptcha_token')", PAGE)
+        self.assertIn("document.addEventListener('fcaptcha:blocked'", PAGE)
         self.assertIn('<title>Browser interaction benchmark</title>', PAGE)
         self.assertIn('Form submissions are measured locally and are not stored.', PAGE)
         self.assertNotIn('id="form-protection"', PAGE)
@@ -104,6 +107,67 @@ class MeasurementTests(unittest.TestCase):
                 page = response.read().decode()
         self.assertIn('Fictional test account', page)
         self.assertNotIn('__FORM_FIELDS__', page)
+
+    def test_handoff_page_exposes_only_bounded_phase_state_and_content_free_events(self):
+        with capture_server('', 'form', handoff_scenario='human-to-agent') as (server, url):
+            with urllib.request.urlopen(url) as response:
+                page = response.read().decode()
+            self.assertIn('id="handoff-status"', page)
+            self.assertIn('/__handoff/probe.js', page)
+            self.assertNotIn('__HANDOFF_BANNER__', page)
+            with urllib.request.urlopen(url + '__handoff/state') as response:
+                self.assertEqual(json.load(response), {'phase': -1, 'actor': None, 'final': False})
+            server.set_handoff_phase(0)
+            with urllib.request.urlopen(url + '__handoff/state') as response:
+                self.assertEqual(json.load(response), {'phase': 0, 'actor': 'human', 'final': False})
+            server.set_handoff_phase(1)
+            with urllib.request.urlopen(url + '__handoff/state') as response:
+                self.assertEqual(json.load(response), {'phase': 1, 'actor': 'agent', 'final': True})
+            ground_truth = {
+                'version': 1,
+                'quantumMs': 250,
+                'truncated': False,
+                'events': [
+                    {'t': 1, 'kind': 'key', 'phase': 0, 'actor': 'human'},
+                    {'t': 5, 'kind': 'click', 'phase': 1, 'actor': 'agent'},
+                ],
+            }
+            request = urllib.request.Request(
+                url + '__handoff/events',
+                data=json.dumps(ground_truth).encode(),
+                headers={'Content-Type': 'application/json'},
+            )
+            with self.assertRaises(urllib.error.HTTPError) as error:
+                urllib.request.urlopen(request)
+            self.assertEqual(error.exception.code, 400)
+            error.exception.close()
+            server.finished.set()
+            with urllib.request.urlopen(request) as response:
+                self.assertEqual(response.status, 200)
+            self.assertEqual(server.handoff_ground_truth, ground_truth)
+            self.assertTrue(server.handoff_finished.is_set())
+
+    def test_handoff_ground_truth_rejects_content_and_actor_mismatches(self):
+        sequence = HANDOFF_SCENARIOS['human-to-agent']
+        valid = {
+            'version': 1,
+            'quantumMs': 250,
+            'truncated': False,
+            'events': [
+                {'t': 1, 'kind': 'key', 'phase': 0, 'actor': 'human'},
+                {'t': 5, 'kind': 'click', 'phase': 1, 'actor': 'agent'},
+            ],
+        }
+        self.assertTrue(valid_handoff_ground_truth(valid, sequence))
+        content = copy.deepcopy(valid)
+        content['events'][0]['key'] = 'A'
+        self.assertFalse(valid_handoff_ground_truth(content, sequence))
+        mismatch = copy.deepcopy(valid)
+        mismatch['events'][1]['actor'] = 'human'
+        self.assertFalse(valid_handoff_ground_truth(mismatch, sequence))
+        oversized = copy.deepcopy(valid)
+        oversized['events'] = oversized['events'] * 129
+        self.assertFalse(valid_handoff_ground_truth(oversized, sequence))
 
     def test_client_version_pattern_accepts_source_and_minified_forms(self):
         self.assertEqual(CLIENT_VERSION_PATTERN.search(b"version: '1.51.4'").group(1), b'1.51.4')

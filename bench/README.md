@@ -8,6 +8,10 @@ Those research outputs are kept outside the committed human corpus.
 Browser-internal agents have a separate
 [driver-free paired protocol](capture/BROWSER_INTERNAL.md). Results remain
 capture-specific until that protocol covers multiple sessions and modes.
+Controlled human/agent transitions use the
+[mixed-control calibration protocol](capture/HANDOFF_CALIBRATION.md). These
+reports stay outside the single-actor corpus and measure classification,
+direction, missed/extra transitions, and timing error.
 
 FCaptcha has always made claims about false positives — that keyboard-only users
 are exempt, that privacy extensions are safe, that touch users are not treated as
@@ -30,6 +34,8 @@ node run-bench.js --hosted-smoke --server https://fcaptcha.example.com --site-ke
                                       # bounded production deployment check
 node tools/analyze-paired-observations.js
                                       # rank paired agent/control differences
+node tools/analyze-handoff-captures.js --report test-results/handoff/report.json
+                                      # score a controlled mixed/control session
 node tools/compare-server-parity.js \
   --server node=http://localhost:3001 \
   --server go=http://localhost:3002 \
