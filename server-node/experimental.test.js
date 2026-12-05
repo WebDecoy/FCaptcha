@@ -3,6 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
+const { COMPRESSED_FORM_POLICY } = require('./input-timing');
 const {
   evaluateExperimental,
   EXTERNAL_CDP_INPUT_POLICY,
@@ -17,13 +18,18 @@ for (const fixture of fixtures.cases) {
     const before = JSON.stringify(fixture);
     const observe = evaluateExperimental(fixture.signals, fixture.productionScore, fixture.detections);
     const block = evaluateExperimental(fixture.signals, fixture.productionScore, fixture.detections, true);
-    const withoutExternalCdp = (result) => {
-      const { [EXTERNAL_CDP_INPUT_POLICY]: observation, ...observations } = result.observations;
+    const withoutNodeObservations = (result) => {
+      const {
+        [EXTERNAL_CDP_INPUT_POLICY]: observation,
+        [COMPRESSED_FORM_POLICY]: formTiming,
+        ...observations
+      } = result.observations;
+      assert.deepEqual(formTiming, { mode: 'observe', status: 'unknown', detections: [] });
       assert.equal(observation.mode, 'observe');
       return { ...result, observations };
     };
-    assert.deepEqual(withoutExternalCdp(observe), fixture.expected);
-    assert.deepEqual(withoutExternalCdp(block), { ...fixture.expected, mode: 'block' });
+    assert.deepEqual(withoutNodeObservations(observe), fixture.expected);
+    assert.deepEqual(withoutNodeObservations(block), { ...fixture.expected, mode: 'block' });
     assert.equal(JSON.stringify(fixture), before, 'observations must not mutate production inputs');
   });
 }
