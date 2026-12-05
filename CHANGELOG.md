@@ -20,6 +20,12 @@ reading would call major. Read the **Breaking** entries rather than the number.
   and Python servers. Families describe the underlying evidence provenance for
   diagnostics and future calibration; this release does not change scoring,
   thresholds, or recommendations.
+- Add an observe-only human/agent handoff timeline across the browser client and
+  all three servers. The client sends at most 48 quantized action summaries
+  containing action kind, count, and evidence-family support; it never sends
+  coordinates, keys, text, field names, selectors, or DOM content. Ambiguous
+  and truncated sequences remain unknown, and the observation cannot change
+  scores, recommendations, tokens, challenge cost, state, or blocking policy.
 
 ### Fixed
 - Override the Nuxt development tree to `glob` 14.0.6 and `tar` 8.0.2,

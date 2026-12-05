@@ -32,11 +32,13 @@ func TestExperimentalSharedFixtures(t *testing.T) {
 				t.Fatalf("external CDP observation mode = %q, want observe", observation.Mode)
 			}
 			delete(got.Observations, externalCDPInputPolicy)
+			delete(got.Observations, handoffPolicy)
 			if !reflect.DeepEqual(got, f.Expected) {
 				t.Fatalf("got %+v, want %+v", got, f.Expected)
 			}
 			blocked := evaluateExperimental(f.Signals, f.ProductionScore, f.Detections, true)
 			delete(blocked.Observations, externalCDPInputPolicy)
+			delete(blocked.Observations, handoffPolicy)
 			expectedBlock := f.Expected
 			expectedBlock.Mode = "block"
 			if !reflect.DeepEqual(blocked, expectedBlock) {

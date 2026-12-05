@@ -9,6 +9,7 @@ from server import (
     evaluate_experimental, external_cdp_input_observation,
     _experimental_blocking_enabled,
 )
+from handoff import HANDOFF_POLICY
 
 
 class ExperimentalTests(unittest.TestCase):
@@ -23,6 +24,8 @@ class ExperimentalTests(unittest.TestCase):
                 block = evaluate_experimental(f["signals"], f["productionScore"], dets, True)
                 self.assertEqual(observe["observations"].pop(EXTERNAL_CDP_INPUT_POLICY)["mode"], "observe")
                 block["observations"].pop(EXTERNAL_CDP_INPUT_POLICY)
+                self.assertEqual(observe["observations"].pop(HANDOFF_POLICY)["mode"], "observe")
+                block["observations"].pop(HANDOFF_POLICY)
                 self.assertEqual(observe, f["expected"])
                 self.assertEqual(block, {**f["expected"], "mode": "block"})
                 self.assertEqual(json.dumps(f), before)

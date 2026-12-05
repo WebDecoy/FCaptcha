@@ -32,6 +32,7 @@ type ExperimentalObservation struct {
 	Mode       string                  `json:"mode"`
 	Status     string                  `json:"status"`
 	Detections []ExperimentalDetection `json:"detections"`
+	Details    interface{}             `json:"details,omitempty"`
 }
 
 func finiteNumber(value interface{}) (float64, bool) {
@@ -165,6 +166,7 @@ func evaluateExperimental(signals map[string]interface{}, productionScore float6
 			"animation-consistency-v1": animationObservation(signals),
 			identityPolicy:             identityObservation(signals, ja4...),
 			externalCDPInputPolicy:     externalCDPInputObservation(signals),
+			handoffPolicy:              handoffObservation(signals),
 		},
 	}
 	if blocking {

@@ -102,3 +102,42 @@ test('input collector summarizes repeated move-before-click and global key timin
   expect(result.key.holds.mean).toBeGreaterThanOrEqual(25);
   expect(result.key.holds.mean).toBeLessThan(40);
 });
+
+test('action windows retain bounded actor evidence without replay content', async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const session = (window as any).FCaptcha.invisible({ autoScore: false });
+    const collector = session.behavioral;
+    for (let i = 0; i < 3; i++) {
+      collector.recordPointer({
+        type: 'pointermove', pointerType: 'mouse', clientX: 20 + i, clientY: 30 + i,
+        movementX: 1, movementY: 1, pressure: 0, tiltX: 0, tiltY: 0,
+        tangentialPressure: 0, getCoalescedEvents: () => [{}, {}],
+      });
+    }
+    const moves = collector._actionWindows.pointerMoves;
+    moves[0].t -= 80;
+    moves[1].t -= 40;
+    collector.recordMouseDown({ clientX: 22, clientY: 32, button: 0 });
+
+    collector.recordPointer({
+      type: 'pointermove', pointerType: 'mouse', clientX: 300, clientY: 300,
+      movementX: 0, movementY: 0, pressure: 0, tiltX: 0, tiltY: 0,
+      tangentialPressure: 0, getCoalescedEvents: () => [],
+    });
+    collector.recordMouseDown({ clientX: 300, clientY: 300, button: 0 });
+
+    const actionWindows = collector.analyze().actionWindows;
+    session.destroy();
+    return { actionWindows, encoded: JSON.stringify(actionWindows) };
+  });
+
+  expect(result.actionWindows).toMatchObject({
+    version: 1, quantumMs: 250, maxWindows: 48, truncated: false,
+    windows: [
+      { kind: 'click', events: 1, humanEvidenceFamilies: ['pointer_path'], agentEvidenceFamilies: [] },
+      { kind: 'click', events: 1, humanEvidenceFamilies: [], agentEvidenceFamilies: ['pointer_provenance'] },
+    ],
+  });
+  expect(result.encoded.length).toBeLessThanOrEqual(8192);
+  expect(result.encoded).not.toMatch(/clientX|clientY|movementX|movementY|key|text|selector|target/);
+});
