@@ -56,6 +56,9 @@ function show(value) {
   }, null, 2);
   if (options.handoff) window.finishHandoffGroundTruth();
 }
+document.addEventListener('fcaptcha:blocked', (event) => show({
+  success:false, score:event.detail && event.detail.score, reason:'blocked'
+}));
 if (options.mode === 'form') {
   const form = document.querySelector('#benchmark');
   const button = document.querySelector('#submit');

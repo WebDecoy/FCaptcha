@@ -92,6 +92,7 @@ class MeasurementTests(unittest.TestCase):
         self.assertIn("options.mode === 'form'", PAGE)
         self.assertIn('autoScore:true', PAGE)
         self.assertIn("new FormData(form).get('fcaptcha_token')", PAGE)
+        self.assertIn("document.addEventListener('fcaptcha:blocked'", PAGE)
         self.assertIn('<title>Browser interaction benchmark</title>', PAGE)
         self.assertIn('Form submissions are measured locally and are not stored.', PAGE)
         self.assertNotIn('id="form-protection"', PAGE)
