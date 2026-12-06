@@ -169,6 +169,11 @@ func evaluateExperimental(signals map[string]interface{}, productionScore float6
 			handoffPolicy:              handoffObservation(signals),
 		},
 	}
+	if inputForensics := getMap(getMap(signals, "behavioral"), "inputForensics"); inputForensics != nil {
+		if _, present := inputForensics["pressProvenance"]; present {
+			result.Observations[pointerPressProvenancePolicy] = pointerPressProvenanceObservation(signals)
+		}
+	}
 	if blocking {
 		result.Mode = "block"
 	}

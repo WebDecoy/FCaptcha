@@ -77,6 +77,11 @@ test('input collector summarizes repeated move-before-click and global key timin
         tangentialPressure: 0, getCoalescedEvents: () => [],
       });
       collector._lastPointerMove.t = performance.now() - 5;
+      collector.recordPointer({
+        type: 'pointerdown', pointerType: 'mouse', isPrimary: true, button: 0,
+        clientX: 100 + i, clientY: 200 + i, pressure: 0, tiltX: 0, tiltY: 0,
+        tangentialPressure: 0,
+      });
       collector.recordMouseDown({ clientX: 100 + i, clientY: 200 + i, button: 0 });
     }
     for (let i = 0; i < 4; i++) {
@@ -86,7 +91,7 @@ test('input collector summarizes repeated move-before-click and global key timin
     }
     const forensics = collector.analyze().inputForensics;
     session.destroy();
-    return { click: forensics.clickPrelude, key: forensics.keyTiming };
+    return { click: forensics.clickPrelude, key: forensics.keyTiming, press: forensics.pressProvenance };
   });
   expect(result.click).toMatchObject({
     version: 1, samples: 3, singleCoalescedRatio: 1,
@@ -101,6 +106,40 @@ test('input collector summarizes repeated move-before-click and global key timin
   });
   expect(result.key.holds.mean).toBeGreaterThanOrEqual(25);
   expect(result.key.holds.mean).toBeLessThan(40);
+  expect(result.press).toMatchObject({
+    version: 1, supported: true, maxPresses: 64, truncated: false,
+    mousePresses: 3, zeroPressurePresses: 3, samePointMovePresses: 3,
+  });
+  expect(result.press.distinctPressPlaces).toBeGreaterThanOrEqual(1);
+});
+
+test('press provenance excludes non-mouse input, reused approaches, and raw placement', async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const session = (window as any).FCaptcha.invisible({ autoScore: false });
+    const collector = session.behavioral;
+    collector.recordPointer({
+      type: 'pointermove', pointerType: 'mouse', clientX: 40, clientY: 60,
+      movementX: 1, movementY: 1, pressure: 0, tiltX: 0, tiltY: 0,
+      tangentialPressure: 0, getCoalescedEvents: () => [{}],
+    });
+    for (let i = 0; i < 2; i++) collector.recordPointer({
+      type: 'pointerdown', pointerType: 'mouse', isPrimary: true, button: 0,
+      clientX: 40, clientY: 60, pressure: i, tiltX: 0, tiltY: 0, tangentialPressure: 0,
+    });
+    collector.recordPointer({
+      type: 'pointerdown', pointerType: 'touch', isPrimary: true, button: 0,
+      clientX: 900, clientY: 700, pressure: 0, tiltX: 0, tiltY: 0, tangentialPressure: 0,
+    });
+    const press = collector.analyze().inputForensics.pressProvenance;
+    session.destroy();
+    return { press, encoded: JSON.stringify(press) };
+  });
+  expect(result.press).toEqual({
+    version: 1, supported: true, maxPresses: 64, truncated: false,
+    mousePresses: 2, zeroPressurePresses: 1, samePointMovePresses: 1,
+    distinctPressPlaces: 1,
+  });
+  expect(result.encoded).not.toMatch(/clientX|clientY|coordinate|selector|target|40|60|900|700/);
 });
 
 test('action windows retain bounded actor evidence without replay content', async ({ page }) => {
