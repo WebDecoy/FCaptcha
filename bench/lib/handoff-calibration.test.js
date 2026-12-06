@@ -42,6 +42,7 @@ test('reports a correctly placed human to agent handoff', () => {
   assert.equal(result.pass, true);
   assert.equal(result.missedHandoffs, 0);
   assert.equal(result.extraHandoffs, 0);
+  assert.equal(result.timingFailures, 0);
   assert.equal(result.timing[0].timingErrorMs, 0);
 });
 
@@ -82,6 +83,39 @@ test('single actor controls must be positively classified as clear', () => {
   assert.equal(result.pass, false);
 });
 
+test('fails a directionally correct handoff that occurs too early', () => {
+  const result = analyzeHandoffReport(report(
+    ['human', 'agent'],
+    [
+      { t: 1, kind: 'key', phase: 0, actor: 'human' },
+      { t: 300, kind: 'click', phase: 1, actor: 'agent' },
+    ],
+    [{ direction: 'human_to_agent', atQ: 20 }]
+  ));
+  assert.equal(result.missedHandoffs, 0);
+  assert.equal(result.extraHandoffs, 0);
+  assert.equal(result.timingFailures, 1);
+  assert.equal(result.timing[0].withinTolerance, false);
+  assert.equal(result.pass, false);
+});
+
+test('matches repeated directions by nearest transition time', () => {
+  const result = analyzeHandoffReport(report(
+    ['human', 'agent'],
+    [
+      { t: 1, kind: 'key', phase: 0, actor: 'human' },
+      { t: 20, kind: 'click', phase: 1, actor: 'agent' },
+    ],
+    [
+      { direction: 'human_to_agent', atQ: 5 },
+      { direction: 'human_to_agent', atQ: 21 },
+    ]
+  ));
+  assert.equal(result.timing[0].detectedAtQ, 21);
+  assert.equal(result.extraHandoffs, 1);
+  assert.equal(result.pass, false);
+});
+
 test('refuses truncated or phase-empty ground truth', () => {
   const truncated = report(['human'], [{ t: 1, kind: 'key', phase: 0, actor: 'human' }], []);
   truncated.samples[0].handoffGroundTruth.truncated = true;
@@ -100,7 +134,7 @@ test('aggregates session errors and absolute timing', () => {
     ],
     [{ direction: 'human_to_agent', atQ: 10 }]
   ));
-  const failed = { ...passed, pass: false, missedHandoffs: 1, extraHandoffs: 2 };
+  const failed = { ...passed, pass: false, missedHandoffs: 1, extraHandoffs: 2, timingFailures: 1 };
   assert.deepEqual(aggregateHandoffReports([passed, failed]), {
     sessions: 2,
     passed: 1,
@@ -109,6 +143,7 @@ test('aggregates session errors and absolute timing', () => {
     detectedHandoffs: 2,
     missedHandoffs: 1,
     extraHandoffs: 2,
+    timingFailures: 1,
     maxAbsoluteTimingErrorMs: 250,
   });
 });

@@ -45,10 +45,11 @@ function main() {
       const timing = result.timing.map((entry) => `${entry.direction}:${entry.timingErrorMs}ms`).join(', ') || '-';
       process.stdout.write(`${result.pass ? 'PASS' : 'FAIL'} ${result.scenario} ` +
         `classification=${result.classification} missed=${result.missedHandoffs} ` +
-        `extra=${result.extraHandoffs} timing=${timing}\n`);
+        `extra=${result.extraHandoffs} timingFailures=${result.timingFailures} timing=${timing}\n`);
     }
     process.stdout.write(`sessions=${output.summary.sessions} passed=${output.summary.passed} ` +
       `missed=${output.summary.missedHandoffs} extra=${output.summary.extraHandoffs} ` +
+      `timingFailures=${output.summary.timingFailures} ` +
       `maxAbsTimingErrorMs=${output.summary.maxAbsoluteTimingErrorMs ?? '-'}\n`);
   }
   if (output.summary.failed) process.exitCode = 1;
