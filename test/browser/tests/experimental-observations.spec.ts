@@ -157,10 +157,16 @@ test('hidden-page input separates trusted browser delivery from foreground and s
   await page.click('#hidden-input-target');
   await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'x' })));
 
-  const foreground = await context.newPage();
-  await foreground.goto('/health');
-  await foreground.bringToFront();
-  await expect.poll(() => page.evaluate(() => document.visibilityState)).toBe('hidden');
+  // Headless Chromium intentionally keeps every tab visible. Override only the
+  // read-only visibility surface; CDP still delivers a real trusted browser
+  // event, so the collector's isTrusted boundary remains under test.
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'hidden',
+    });
+  });
+  expect(await page.evaluate(() => document.visibilityState)).toBe('hidden');
 
   const cdp = await context.newCDPSession(page);
   await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 10, y: 10, button: 'left', clickCount: 1 });
