@@ -1,6 +1,6 @@
 {
   "name": "@webdecoy/fcaptcha-nuxt",
-  "version": "1.54.0",
+  "version": "1.54.1",
   "description": "Nuxt 4 module for the self-hosted FCaptcha widget",
   "type": "module",
   "exports": {

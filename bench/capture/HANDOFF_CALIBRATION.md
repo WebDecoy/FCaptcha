@@ -64,7 +64,7 @@ python3 bench/capture/camoufox_bench.py \
   --agent-label 'declared browser agent and version' \
   --consent-confirmed \
   --isolated-test-context \
-  --expected-client-version 1.54.0 \
+  --expected-client-version 1.54.1 \
   --timeout 600 \
   --out bench/test-results/handoff-human-agent-form-0000
 ```
