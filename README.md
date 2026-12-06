@@ -809,6 +809,15 @@ Older clients omit the entry, which must also be interpreted as unknown.
 The collector keeps no uploaded coordinates, DOM content, selectors, targets,
 or raw paths. This observation has no blocking selector.
 
+`hidden-page-input-v1` reports when the browser delivered trusted pointer
+presses or keyboard actions while the document reported `visibilityState:
+hidden`. The page-lifecycle sample is capped at 64 actions and contains only
+counts, focus-at-delivery counts, and the coarse kinds `pointer` and
+`keyboard`. Foreground and script-dispatched events are excluded. No key,
+text, coordinate, selector, target, or page content is retained. Unsupported,
+missing, malformed, and zero-event summaries stay `unknown`; absence never
+becomes a clean-browser claim. The observation has no blocking selector.
+
 `identity-coherence-v1` compares the browser and OS claimed by the User-Agent
 with independently measured WebGL backend, font-set, JavaScript error, math,
 engine-probe, and trusted JA4 TLS evidence. The TLS axis uses the cipher-set

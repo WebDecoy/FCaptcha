@@ -173,6 +173,9 @@ func evaluateExperimental(signals map[string]interface{}, productionScore float6
 		if _, present := inputForensics["pressProvenance"]; present {
 			result.Observations[pointerPressProvenancePolicy] = pointerPressProvenanceObservation(signals)
 		}
+		if _, present := inputForensics["hiddenPageInput"]; present {
+			result.Observations[hiddenPageInputPolicy] = hiddenPageInputObservation(signals)
+		}
 	}
 	if blocking {
 		result.Mode = "block"
