@@ -1,0 +1,36 @@
+{
+  "policy": "hidden-page-input-v1",
+  "cases": [
+    {
+      "name": "hidden pointer and keyboard input",
+      "signals": { "behavioral": { "inputForensics": { "hiddenPageInput": { "version": 1, "supported": true, "maxEvents": 64, "truncated": false, "hiddenTrustedEvents": 3, "hiddenTrustedPointerDowns": 2, "hiddenTrustedFocusedEvents": 3, "actionKinds": ["keyboard", "pointer"] } } } },
+      "status": "observed"
+    },
+    {
+      "name": "bounded truncated pointer input",
+      "signals": { "behavioral": { "inputForensics": { "hiddenPageInput": { "version": 1, "supported": true, "maxEvents": 64, "truncated": true, "hiddenTrustedEvents": 64, "hiddenTrustedPointerDowns": 64, "hiddenTrustedFocusedEvents": 0, "actionKinds": ["pointer"] } } } },
+      "status": "observed"
+    },
+    {
+      "name": "absence is unknown rather than clear",
+      "signals": { "behavioral": { "inputForensics": { "hiddenPageInput": { "version": 1, "supported": true, "maxEvents": 64, "truncated": false, "hiddenTrustedEvents": 0, "hiddenTrustedPointerDowns": 0, "hiddenTrustedFocusedEvents": 0, "actionKinds": [] } } } },
+      "status": "unknown"
+    },
+    {
+      "name": "unsupported is unknown",
+      "signals": { "behavioral": { "inputForensics": { "hiddenPageInput": { "version": 1, "supported": false, "maxEvents": 64, "truncated": false, "hiddenTrustedEvents": 0, "hiddenTrustedPointerDowns": 0, "hiddenTrustedFocusedEvents": 0, "actionKinds": [] } } } },
+      "status": "unknown"
+    },
+    {
+      "name": "inconsistent correlated count",
+      "signals": { "behavioral": { "inputForensics": { "hiddenPageInput": { "version": 1, "supported": true, "maxEvents": 64, "truncated": false, "hiddenTrustedEvents": 1, "hiddenTrustedPointerDowns": 2, "hiddenTrustedFocusedEvents": 0, "actionKinds": ["pointer"] } } } },
+      "status": "unknown"
+    },
+    {
+      "name": "caller-supplied action kind is rejected",
+      "signals": { "behavioral": { "inputForensics": { "hiddenPageInput": { "version": 1, "supported": true, "maxEvents": 64, "truncated": false, "hiddenTrustedEvents": 1, "hiddenTrustedPointerDowns": 0, "hiddenTrustedFocusedEvents": 0, "actionKinds": ["voice"] } } } },
+      "status": "unknown"
+    },
+    { "name": "old client has no telemetry", "signals": {}, "status": "unknown" }
+  ]
+}

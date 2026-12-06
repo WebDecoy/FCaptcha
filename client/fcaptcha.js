@@ -393,6 +393,15 @@
       this._samePointMovePresses = 0;
       this._pressPlaces = new Set();
       this._pressProvenanceTruncated = false;
+      // Hidden-page input is a bounded page-lifecycle observation. It records
+      // only trusted action counts and coarse kinds, never keys or coordinates.
+      this._hiddenPageInputSupported = typeof document !== 'undefined' &&
+        typeof document.visibilityState === 'string' && typeof document.hasFocus === 'function';
+      this._hiddenTrustedEvents = 0;
+      this._hiddenTrustedPointerDowns = 0;
+      this._hiddenTrustedFocusedEvents = 0;
+      this._hiddenInputKinds = new Set();
+      this._hiddenPageInputTruncated = false;
       // Global, content-free key timing. Per-field cadence intentionally stays
       // textarea-only, but fixed-delay browser actuation can target any input.
       this._typingKeyDowns = [];
@@ -498,6 +507,7 @@
 
     recordKeyEvent(e) {
       const now = performance.now();
+      if (e.type === 'keydown') this._recordHiddenPageInput(e, 'keyboard');
       this._markActivity(now);
       this.keyEvents.push({
         type: e.type,
@@ -550,6 +560,7 @@
 
     recordPointer(e) {
       const now = performance.now();
+      if (e.type === 'pointerdown') this._recordHiddenPageInput(e, 'pointer');
       this._markActivity(now);
 
       if (e.type === 'pointermove') {
@@ -640,6 +651,19 @@
         const row = Math.min(15, Math.max(0, Math.floor(e.clientY / height * 16)));
         this._pressPlaces.add(`${column}:${row}`);
       }
+    }
+
+    _recordHiddenPageInput(e, kind) {
+      if (!this._hiddenPageInputSupported || e.isTrusted !== true ||
+          document.visibilityState !== 'hidden') return;
+      if (this._hiddenTrustedEvents >= 64) {
+        this._hiddenPageInputTruncated = true;
+        return;
+      }
+      this._hiddenTrustedEvents++;
+      if (kind === 'pointer') this._hiddenTrustedPointerDowns++;
+      if (document.hasFocus()) this._hiddenTrustedFocusedEvents++;
+      this._hiddenInputKinds.add(kind);
     }
 
     // Aggregate the input-event forensics into a compact object consumed by the
@@ -783,6 +807,16 @@
           zeroPressurePresses: this._zeroPressurePresses,
           samePointMovePresses: this._samePointMovePresses,
           distinctPressPlaces: this._pressPlaces.size
+        },
+        hiddenPageInput: {
+          version: 1,
+          supported: this._hiddenPageInputSupported,
+          maxEvents: 64,
+          truncated: this._hiddenPageInputTruncated,
+          hiddenTrustedEvents: this._hiddenTrustedEvents,
+          hiddenTrustedPointerDowns: this._hiddenTrustedPointerDowns,
+          hiddenTrustedFocusedEvents: this._hiddenTrustedFocusedEvents,
+          actionKinds: Array.from(this._hiddenInputKinds).sort()
         }
       };
     }

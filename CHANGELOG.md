@@ -16,6 +16,11 @@ reading would call major. Read the **Breaking** entries rather than the number.
 ## [Unreleased]
 
 ### Added
+- Add bounded `hidden-page-input-v1` telemetry across the browser client and
+  Node.js, Go, and Python servers. It records only trusted hidden-page action
+  counts, focus-at-delivery counts, and coarse pointer/keyboard kinds. It
+  excludes foreground and synthetic DOM input and cannot affect scoring,
+  tokens, challenge cost, recommendations, or blocking.
 - Add bounded `pointer-press-provenance-v1` telemetry across the browser client
   and Node.js, Go, and Python servers. It retains only mouse-press counts,
   zero-pressure counts, move-to-press counts, and a coarse distinct-placement

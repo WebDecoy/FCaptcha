@@ -142,6 +142,52 @@ test('press provenance excludes non-mouse input, reused approaches, and raw plac
   expect(result.encoded).not.toMatch(/clientX|clientY|coordinate|selector|target|40|60|900|700/);
 });
 
+test('hidden-page input separates trusted browser delivery from foreground and script events', async ({ page, context }) => {
+  await page.evaluate(() => {
+    const session = (window as any).FCaptcha.invisible({ autoScore: false });
+    (window as any).__hiddenInputSession = session;
+    const button = document.createElement('button');
+    button.id = 'hidden-input-target';
+    button.textContent = 'target';
+    document.body.appendChild(button);
+  });
+
+  // An ordinary trusted foreground action and an untrusted scripted event are
+  // controls: neither may enter the hidden-page count.
+  await page.click('#hidden-input-target');
+  await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'x' })));
+
+  // Headless Chromium intentionally keeps every tab visible. Override only the
+  // read-only visibility surface; CDP still delivers a real trusted browser
+  // event, so the collector's isTrusted boundary remains under test.
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'hidden',
+    });
+  });
+  expect(await page.evaluate(() => document.visibilityState)).toBe('hidden');
+
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 10, y: 10, button: 'left', clickCount: 1 });
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 10, y: 10, button: 'left', clickCount: 1 });
+
+  const result = await page.evaluate(() => {
+    const session = (window as any).__hiddenInputSession;
+    const summary = session.behavioral.analyze().inputForensics.hiddenPageInput;
+    session.destroy();
+    return { summary, encoded: JSON.stringify(summary) };
+  });
+  expect(result.summary).toMatchObject({
+    version: 1, supported: true, maxEvents: 64, truncated: false,
+    hiddenTrustedEvents: 1, hiddenTrustedPointerDowns: 1,
+    actionKinds: ['pointer'],
+  });
+  expect(result.summary.hiddenTrustedFocusedEvents).toBeGreaterThanOrEqual(0);
+  expect(result.summary.hiddenTrustedFocusedEvents).toBeLessThanOrEqual(1);
+  expect(result.encoded).not.toMatch(/key|text|clientX|clientY|coordinate|selector|target/);
+});
+
 test('action windows retain bounded actor evidence without replay content', async ({ page }) => {
   const result = await page.evaluate(() => {
     const session = (window as any).FCaptcha.invisible({ autoScore: false });

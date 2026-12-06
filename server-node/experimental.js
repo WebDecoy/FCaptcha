@@ -4,6 +4,7 @@ const { INPUT_TIMING_POLICY, inputTimingObservation } = require('./input-timing'
 const { identityObservation, IDENTITY_POLICY } = require('./identity');
 const { evaluateHandoffObservation, HANDOFF_POLICY } = require('./handoff');
 const { pointerPressProvenanceObservation, POINTER_PRESS_PROVENANCE_POLICY } = require('./pointer-provenance');
+const { hiddenPageInputObservation, HIDDEN_PAGE_INPUT_POLICY } = require('./hidden-page-input');
 const { calculateCategoryScores, BEHAVIOURAL_CATEGORIES, CORROBORATION_AGREE_AT,
   CORROBORATION_FLOOR } = require('./engine');
 
@@ -95,6 +96,9 @@ function evaluateExperimental(signals, productionScore, detections, blocking = f
   };
   if (signals?.behavioral?.inputForensics?.pressProvenance !== undefined) {
     observations[POINTER_PRESS_PROVENANCE_POLICY] = pointerPressProvenanceObservation(signals);
+  }
+  if (signals?.behavioral?.inputForensics?.hiddenPageInput !== undefined) {
+    observations[HIDDEN_PAGE_INPUT_POLICY] = hiddenPageInputObservation(signals);
   }
   return {
     mode: blocking ? 'block' : 'observe',
