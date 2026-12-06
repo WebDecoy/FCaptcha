@@ -382,6 +382,17 @@
       // timing/coherence summaries for the last few clicks; never coordinates.
       this._lastPointerMove = null;
       this._clickPreludes = [];
+      // Pointer press provenance is deliberately content-free. Coordinates
+      // exist only long enough to compare one move/press pair and to count a
+      // coarse viewport cell; only bounded counts leave the browser.
+      this._pressProvenanceSupported = typeof window !== 'undefined' && 'PointerEvent' in window;
+      this._pointerMoveSerial = 0;
+      this._lastConsumedPointerMoveSerial = 0;
+      this._mousePresses = 0;
+      this._zeroPressurePresses = 0;
+      this._samePointMovePresses = 0;
+      this._pressPlaces = new Set();
+      this._pressProvenanceTruncated = false;
       // Global, content-free key timing. Per-field cadence intentionally stays
       // textarea-only, but fixed-delay browser actuation can target any input.
       this._typingKeyDowns = [];
@@ -570,10 +581,12 @@
             }
           }
         }
+        this._pointerMoveSerial++;
         this._lastPointerMove = {
           x: e.clientX,
           y: e.clientY,
           t: now,
+          serial: this._pointerMoveSerial,
           pointerType: e.pointerType || 'unknown',
           coalesced: coalescedCount,
           zeroMovement
@@ -581,6 +594,8 @@
         this._ptrLastX = e.clientX;
         this._ptrLastY = e.clientY;
         this._actionWindows.recordPointerMove(now, coalescedCount, zeroMovement);
+      } else if (e.type === 'pointerdown') {
+        this._recordPressProvenance(e, now);
       }
 
       this.pointerPoints.push({
@@ -595,6 +610,36 @@
         pointerType: e.pointerType || 'unknown'
       });
       if (this.pointerPoints.length > 500) this.pointerPoints.shift();
+    }
+
+    _recordPressProvenance(e, now) {
+      this._pressProvenanceSupported = true;
+      if (e.pointerType !== 'mouse' || e.isPrimary === false ||
+          (typeof e.button === 'number' && e.button !== 0) ||
+          !Number.isFinite(e.clientX) || !Number.isFinite(e.clientY) ||
+          !Number.isFinite(e.pressure)) return;
+      if (this._mousePresses >= 64) {
+        this._pressProvenanceTruncated = true;
+        return;
+      }
+
+      this._mousePresses++;
+      if (e.pressure === 0) this._zeroPressurePresses++;
+      const move = this._lastPointerMove;
+      if (move && move.pointerType === 'mouse' && move.serial > this._lastConsumedPointerMoveSerial &&
+          now >= move.t && now - move.t <= 2000 &&
+          Math.hypot(e.clientX - move.x, e.clientY - move.y) <= 1) {
+        this._samePointMovePresses++;
+      }
+      if (move) this._lastConsumedPointerMoveSerial = Math.max(this._lastConsumedPointerMoveSerial, move.serial);
+
+      const width = Math.max(document.documentElement?.clientWidth || 0, window.innerWidth || 0);
+      const height = Math.max(document.documentElement?.clientHeight || 0, window.innerHeight || 0);
+      if (width > 0 && height > 0) {
+        const column = Math.min(15, Math.max(0, Math.floor(e.clientX / width * 16)));
+        const row = Math.min(15, Math.max(0, Math.floor(e.clientY / height * 16)));
+        this._pressPlaces.add(`${column}:${row}`);
+      }
     }
 
     // Aggregate the input-event forensics into a compact object consumed by the
@@ -728,7 +773,17 @@
         cadenceSilentRatio: totalTime > 0 ? silentTime / totalTime : 0,
         teleportClicks: this._teleportClicks,
         clickPrelude,
-        keyTiming
+        keyTiming,
+        pressProvenance: {
+          version: 1,
+          supported: this._pressProvenanceSupported,
+          maxPresses: 64,
+          truncated: this._pressProvenanceTruncated,
+          mousePresses: this._mousePresses,
+          zeroPressurePresses: this._zeroPressurePresses,
+          samePointMovePresses: this._samePointMovePresses,
+          distinctPressPlaces: this._pressPlaces.size
+        }
       };
     }
 

@@ -15,6 +15,14 @@ reading would call major. Read the **Breaking** entries rather than the number.
 
 ## [Unreleased]
 
+### Added
+- Add bounded `pointer-press-provenance-v1` telemetry across the browser client
+  and Node.js, Go, and Python servers. It retains only mouse-press counts,
+  zero-pressure counts, move-to-press counts, and a coarse distinct-placement
+  count. Coordinates, targets, selectors, paths, and page content never leave
+  the browser. The result is observe-only and cannot change scoring, token
+  decisions, recommendations, challenge cost, or blocking policy.
+
 ## [1.54.1] — 2026-12-05
 
 ### Added

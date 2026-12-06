@@ -1,0 +1,45 @@
+{
+  "policy": "pointer-press-provenance-v1",
+  "cases": [
+    {
+      "name": "sufficient bounded mouse presses",
+      "signals": {"behavioral": {"inputForensics": {"pressProvenance": {"version": 1, "supported": true, "maxPresses": 64, "truncated": false, "mousePresses": 4, "zeroPressurePresses": 4, "samePointMovePresses": 0, "distinctPressPlaces": 1}}}},
+      "status": "observed"
+    },
+    {
+      "name": "exact sufficient-data edge",
+      "signals": {"behavioral": {"inputForensics": {"pressProvenance": {"version": 1, "supported": true, "maxPresses": 64, "truncated": false, "mousePresses": 3, "zeroPressurePresses": 2, "samePointMovePresses": 2, "distinctPressPlaces": 3}}}},
+      "status": "observed"
+    },
+    {
+      "name": "short sample remains unknown",
+      "signals": {"behavioral": {"inputForensics": {"pressProvenance": {"version": 1, "supported": true, "maxPresses": 64, "truncated": false, "mousePresses": 2, "zeroPressurePresses": 2, "samePointMovePresses": 0, "distinctPressPlaces": 1}}}},
+      "status": "unknown"
+    },
+    {
+      "name": "unsupported client remains unknown",
+      "signals": {"behavioral": {"inputForensics": {"pressProvenance": {"version": 1, "supported": false, "maxPresses": 64, "truncated": false, "mousePresses": 0, "zeroPressurePresses": 0, "samePointMovePresses": 0, "distinctPressPlaces": 0}}}},
+      "status": "unknown"
+    },
+    {
+      "name": "truncated sample remains unknown",
+      "signals": {"behavioral": {"inputForensics": {"pressProvenance": {"version": 1, "supported": true, "maxPresses": 64, "truncated": true, "mousePresses": 64, "zeroPressurePresses": 64, "samePointMovePresses": 0, "distinctPressPlaces": 1}}}},
+      "status": "unknown"
+    },
+    {
+      "name": "correlated count over total is malformed",
+      "signals": {"behavioral": {"inputForensics": {"pressProvenance": {"version": 1, "supported": true, "maxPresses": 64, "truncated": false, "mousePresses": 3, "zeroPressurePresses": 4, "samePointMovePresses": 0, "distinctPressPlaces": 1}}}},
+      "status": "unknown"
+    },
+    {
+      "name": "boolean count is malformed",
+      "signals": {"behavioral": {"inputForensics": {"pressProvenance": {"version": 1, "supported": true, "maxPresses": 64, "truncated": false, "mousePresses": true, "zeroPressurePresses": 0, "samePointMovePresses": 0, "distinctPressPlaces": 1}}}},
+      "status": "unknown"
+    },
+    {
+      "name": "old client has no telemetry",
+      "signals": {},
+      "status": "unknown"
+    }
+  ]
+}

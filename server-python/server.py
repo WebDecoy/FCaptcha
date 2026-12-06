@@ -26,6 +26,7 @@ from identity import IDENTITY_POLICY, identity_observation
 from input_timing import INPUT_TIMING_POLICY, input_timing_observation
 from evidence_family import annotate_evidence_families
 from handoff import HANDOFF_POLICY, handoff_observation
+from pointer_provenance import POINTER_PRESS_PROVENANCE_POLICY, pointer_press_provenance_observation
 
 from fastapi import FastAPI, Request, Response, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -1844,6 +1845,10 @@ def evaluate_experimental(signals: Dict, production_score: float, detections: Li
             EXTERNAL_CDP_INPUT_POLICY: external_cdp_input_observation(signals),
             INPUT_TIMING_POLICY: input_timing_observation(signals),
             HANDOFF_POLICY: handoff_observation(signals),
+            **({POINTER_PRESS_PROVENANCE_POLICY: pointer_press_provenance_observation(signals)}
+               if isinstance(signals.get("behavioral"), dict)
+               and isinstance(signals["behavioral"].get("inputForensics"), dict)
+               and "pressProvenance" in signals["behavioral"]["inputForensics"] else {}),
         },
     }
 

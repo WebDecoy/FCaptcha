@@ -3,6 +3,7 @@
 const { INPUT_TIMING_POLICY, inputTimingObservation } = require('./input-timing');
 const { identityObservation, IDENTITY_POLICY } = require('./identity');
 const { evaluateHandoffObservation, HANDOFF_POLICY } = require('./handoff');
+const { pointerPressProvenanceObservation, POINTER_PRESS_PROVENANCE_POLICY } = require('./pointer-provenance');
 const { calculateCategoryScores, BEHAVIOURAL_CATEGORIES, CORROBORATION_AGREE_AT,
   CORROBORATION_FLOOR } = require('./engine');
 
@@ -85,6 +86,16 @@ function evaluateExperimental(signals, productionScore, detections, blocking = f
     (c) => (categoryScores[c] || 0) >= CORROBORATION_AGREE_AT - 1e-9);
   const score = mismatch && corroboratingCategories.length > 0
     ? Math.max(productionScore, CORROBORATION_FLOOR) : productionScore;
+  const observations = {
+    [INPUT_TIMING_POLICY]: inputTimingObservation(signals),
+    [ANIMATION_POLICY]: animationObservation(signals),
+    [IDENTITY_POLICY]: identityObservation(signals, context.ja4),
+    [EXTERNAL_CDP_INPUT_POLICY]: externalCdpInputObservation(signals),
+    [HANDOFF_POLICY]: evaluateHandoffObservation(signals),
+  };
+  if (signals?.behavioral?.inputForensics?.pressProvenance !== undefined) {
+    observations[POINTER_PRESS_PROVENANCE_POLICY] = pointerPressProvenanceObservation(signals);
+  }
   return {
     mode: blocking ? 'block' : 'observe',
     policy: EXPERIMENTAL_POLICY,
@@ -96,13 +107,7 @@ function evaluateExperimental(signals, productionScore, detections, blocking = f
       reason: 'Page and Worker disagree on hardwareConcurrency; also possible with DevTools or privacy tools',
     }] : [],
     corroboratingCategories,
-    observations: {
-      [INPUT_TIMING_POLICY]: inputTimingObservation(signals),
-      [ANIMATION_POLICY]: animationObservation(signals),
-      [IDENTITY_POLICY]: identityObservation(signals, context.ja4),
-      [EXTERNAL_CDP_INPUT_POLICY]: externalCdpInputObservation(signals),
-      [HANDOFF_POLICY]: evaluateHandoffObservation(signals),
-    },
+    observations,
   };
 }
 

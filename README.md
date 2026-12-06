@@ -792,12 +792,22 @@ Both `/api/verify` and `/api/score`, and the Node scoring library, include an
 also included in verdict logs when `FCAPTCHA_LOG_VERDICTS` is enabled.
 
 `experimental.observations` contains additional versioned browser-consistency
-checks. Each reports its own `mode`, `status` (`detected`, `clear`, or `unknown`),
+checks. Each reports its own `mode` and `status` (`detected`, `clear`, `observed`,
+or `unknown`),
 and fixed detection identifiers. These observations are monitoring-only, even
 when the policy below is configured to block. They do not change either score,
 `wouldBlock`, token issuance, or challenge costs. Missing or unsupported probes
 report `unknown`; a detection is not proof of automation. Do not use these
 observations for access decisions.
+
+`pointer-press-provenance-v1` is descriptive rather than a bot verdict. After
+three eligible primary-mouse presses it reports bounded press counts and ratios
+for zero pressure, a fresh move landing at the press point, and repeated coarse
+viewport placement. Touch, pen, keyboard activation, unsupported clients,
+short samples, truncated samples, and malformed summaries remain `unknown`.
+Older clients omit the entry, which must also be interpreted as unknown.
+The collector keeps no uploaded coordinates, DOM content, selectors, targets,
+or raw paths. This observation has no blocking selector.
 
 `identity-coherence-v1` compares the browser and OS claimed by the User-Agent
 with independently measured WebGL backend, font-set, JavaScript error, math,
