@@ -15,6 +15,21 @@ reading would call major. Read the **Breaking** entries rather than the number.
 
 ## [Unreleased]
 
+## [1.54.1] — 2026-12-05
+
+### Added
+- Add a consented, content-free calibration lane for real human/agent control
+  changes, including declared phase ground truth and transition timing analysis.
+
+### Fixed
+- Debounce isolated contrary actor windows and require repeated or independent
+  support before reporting a human/agent handoff. This prevents one ordinary
+  human navigation click from creating an early observe-only transition.
+- Fail calibration when a reported transition occurs more than 500 ms early or
+  10 seconds late, and pair repeated directions to the nearest declared phase.
+- Update the Nuxt development override to `minimatch` 11.0.10, resolving
+  GHSA-3924-r96c-gp9w (CVE-2026-141514).
+
 ## [1.54.0] — 2026-12-05
 
 ### Added
