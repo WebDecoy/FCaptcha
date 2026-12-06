@@ -81,6 +81,43 @@ def _runs(windows):
     return runs
 
 
+def _merge_segments(segments):
+    merged = []
+    for source in segments:
+        if not merged or merged[-1]["actor"] != source["actor"]:
+            segment = dict(source)
+            segment["evidenceFamilies"] = list(source["evidenceFamilies"])
+            merged.append(segment)
+            continue
+        segment = merged[-1]
+        segment["endQ"] = source["endQ"]
+        segment["windows"] += source["windows"]
+        segment["actions"] += source["actions"]
+        segment["evidenceFamilies"] = sorted(set(
+            segment["evidenceFamilies"] + source["evidenceFamilies"]))
+        segment["confidence"] = _confidence(segment["evidenceFamilies"])
+    return merged
+
+
+def _supported(segment):
+    return segment["windows"] >= 2 or len(segment["evidenceFamilies"]) >= 2
+
+
+def _confirmed_segments(runs):
+    segments = _merge_segments([run for run in runs if run["actor"] != "unknown"])
+    changed = True
+    while changed:
+        changed = False
+        for index in range(1, len(segments) - 1):
+            if (not _supported(segments[index])
+                    and segments[index - 1]["actor"] == segments[index + 1]["actor"]):
+                del segments[index]
+                segments = _merge_segments(segments)
+                changed = True
+                break
+    return _merge_segments([segment for segment in segments if _supported(segment)])
+
+
 def handoff_observation(signals):
     behavioral = signals.get("behavioral") if isinstance(signals, dict) else None
     value = behavioral.get("actionWindows") if isinstance(behavioral, dict) else None
@@ -89,10 +126,9 @@ def handoff_observation(signals):
         return {"mode": "observe", "status": "unknown", "detections": [],
                 "details": {"version": 1, "truncated": False, "runs": [], "handoffs": []}}
     runs = _runs(windows["windows"])
+    confirmed = _confirmed_segments(runs)
     handoffs = []
-    for before, after in zip(runs, runs[1:]):
-        if before["actor"] == "unknown" or after["actor"] == "unknown" or before["actor"] == after["actor"]:
-            continue
+    for before, after in zip(confirmed, confirmed[1:]):
         handoffs.append({
             "direction": f'{before["actor"]}_to_{after["actor"]}',
             "atQ": after["startQ"],

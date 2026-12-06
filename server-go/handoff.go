@@ -169,6 +169,56 @@ func buildActorRuns(windows []actionWindow) []actorRun {
 	return runs
 }
 
+func mergeActorSegments(segments []actorRun) []actorRun {
+	merged := []actorRun{}
+	for _, source := range segments {
+		if len(merged) == 0 || merged[len(merged)-1].Actor != source.Actor {
+			source.EvidenceFamilies = mergeFamilies(nil, source.EvidenceFamilies)
+			merged = append(merged, source)
+			continue
+		}
+		segment := &merged[len(merged)-1]
+		segment.EndQ = source.EndQ
+		segment.Windows += source.Windows
+		segment.Actions += source.Actions
+		segment.EvidenceFamilies = mergeFamilies(segment.EvidenceFamilies, source.EvidenceFamilies)
+		segment.Confidence = runConfidence(segment.EvidenceFamilies)
+	}
+	return merged
+}
+
+func supportedActorSegment(segment actorRun) bool {
+	return segment.Windows >= 2 || len(segment.EvidenceFamilies) >= 2
+}
+
+func confirmedActorSegments(runs []actorRun) []actorRun {
+	decided := []actorRun{}
+	for _, run := range runs {
+		if run.Actor != "unknown" {
+			decided = append(decided, run)
+		}
+	}
+	segments := mergeActorSegments(decided)
+	for changed := true; changed; {
+		changed = false
+		for i := 1; i < len(segments)-1; i++ {
+			if !supportedActorSegment(segments[i]) && segments[i-1].Actor == segments[i+1].Actor {
+				segments = append(segments[:i], segments[i+1:]...)
+				segments = mergeActorSegments(segments)
+				changed = true
+				break
+			}
+		}
+	}
+	supported := []actorRun{}
+	for _, segment := range segments {
+		if supportedActorSegment(segment) {
+			supported = append(supported, segment)
+		}
+	}
+	return mergeActorSegments(supported)
+}
+
 func handoffObservation(signals map[string]interface{}) ExperimentalObservation {
 	result := ExperimentalObservation{Mode: "observe", Status: "unknown", Detections: []ExperimentalDetection{},
 		Details: handoffDetails{Version: 1, Truncated: false, Runs: []actorRun{}, Handoffs: []controlHandoff{}}}
@@ -177,12 +227,10 @@ func handoffObservation(signals map[string]interface{}) ExperimentalObservation 
 		return result
 	}
 	runs := buildActorRuns(set.Windows)
+	confirmed := confirmedActorSegments(runs)
 	handoffs := []controlHandoff{}
-	for i := 1; i < len(runs); i++ {
-		before, after := runs[i-1], runs[i]
-		if before.Actor == "unknown" || after.Actor == "unknown" || before.Actor == after.Actor {
-			continue
-		}
+	for i := 1; i < len(confirmed); i++ {
+		before, after := confirmed[i-1], confirmed[i]
 		confidence := before.Confidence
 		if after.Confidence < confidence {
 			confidence = after.Confidence

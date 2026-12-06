@@ -70,17 +70,59 @@ function buildRuns(windows) {
   return runs;
 }
 
+function mergeActorSegments(segments) {
+  const merged = [];
+  for (const segment of segments) {
+    const last = merged[merged.length - 1];
+    if (!last || last.actor !== segment.actor) {
+      merged.push({ ...segment, evidenceFamilies: [...segment.evidenceFamilies] });
+      continue;
+    }
+    last.endQ = segment.endQ;
+    last.windows += segment.windows;
+    last.actions += segment.actions;
+    last.evidenceFamilies = [...new Set([...last.evidenceFamilies, ...segment.evidenceFamilies])].sort();
+    last.confidence = actorConfidence(last.evidenceFamilies);
+  }
+  return merged;
+}
+
+function supportedActorSegment(segment) {
+  return segment.windows >= 2 || segment.evidenceFamilies.length >= 2;
+}
+
+// A single strong-looking click can occur during ordinary human navigation
+// (for example after the pointer leaves and re-enters the content area). Treat
+// an isolated contrary window between two same-actor segments as noise, then
+// require the remaining actor segments to have repeated or independent support.
+function confirmedActorSegments(runs) {
+  let segments = mergeActorSegments(runs.filter((run) => run.actor !== 'unknown'));
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let i = 1; i < segments.length - 1; i++) {
+      if (!supportedActorSegment(segments[i]) && segments[i - 1].actor === segments[i + 1].actor) {
+        segments.splice(i, 1);
+        segments = mergeActorSegments(segments);
+        changed = true;
+        break;
+      }
+    }
+  }
+  return mergeActorSegments(segments.filter(supportedActorSegment));
+}
+
 function evaluateHandoffObservation(signals) {
   const actionWindows = parseActionWindows(signals?.behavioral?.actionWindows);
   if (!actionWindows) {
     return { mode: 'observe', status: 'unknown', detections: [], details: { version: 1, truncated: false, runs: [], handoffs: [] } };
   }
   const runs = buildRuns(actionWindows.windows);
+  const confirmed = confirmedActorSegments(runs);
   const handoffs = [];
-  for (let i = 1; i < runs.length; i++) {
-    const before = runs[i - 1];
-    const after = runs[i];
-    if (before.actor === 'unknown' || after.actor === 'unknown' || before.actor === after.actor) continue;
+  for (let i = 1; i < confirmed.length; i++) {
+    const before = confirmed[i - 1];
+    const after = confirmed[i];
     handoffs.push({
       direction: `${before.actor}_to_${after.actor}`,
       atQ: after.startQ,

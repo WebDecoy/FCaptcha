@@ -88,11 +88,14 @@ node bench/tools/analyze-handoff-captures.js \
 ```
 
 Use `--json` for a machine-readable result. A session passes only when every
-declared transition is detected in order and no extra transition appears. The
-timing error is measured from the first action in the new declared phase to the
-detector's first qualifying action window. The clock alignment is derived from
-the session's first content-free action and production action window; a 250 ms
-quantization unit is the smallest meaningful timing difference.
+declared transition is detected in order, no extra transition appears, and each
+match occurs no more than 500 ms early or 10 seconds late. The asymmetric bound
+treats early attribution as the more serious false handoff while allowing a
+short delay for enough positive evidence to accumulate. The timing error is
+measured from the first action in the new declared phase to the detector's first
+qualifying actor segment. The clock alignment is derived from the session's
+first content-free action and production action window; a 250 ms quantization
+unit is the smallest meaningful timing difference.
 
 ## Accessibility and input controls
 

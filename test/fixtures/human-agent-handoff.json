@@ -28,7 +28,9 @@
         "truncated": false,
         "windows": [
           { "t": 2, "kind": "click", "events": 1, "humanEvidenceFamilies": [], "agentEvidenceFamilies": ["pointer_provenance"] },
-          { "t": 9, "kind": "key", "events": 5, "humanEvidenceFamilies": ["typing_cadence"], "agentEvidenceFamilies": [] }
+          { "t": 4, "kind": "scroll", "events": 1, "humanEvidenceFamilies": [], "agentEvidenceFamilies": ["scroll_behavior"] },
+          { "t": 9, "kind": "key", "events": 5, "humanEvidenceFamilies": ["typing_cadence"], "agentEvidenceFamilies": [] },
+          { "t": 11, "kind": "scroll", "events": 8, "humanEvidenceFamilies": ["scroll_behavior"], "agentEvidenceFamilies": [] }
         ]
       },
       "status": "detected",
@@ -52,6 +54,28 @@
       "actors": ["human"],
       "directions": [],
       "atQ": []
+    },
+    {
+      "name": "transient contrary click does not create an early handoff",
+      "windows": {
+        "version": 1,
+        "quantumMs": 250,
+        "maxWindows": 48,
+        "truncated": false,
+        "windows": [
+          { "t": 1, "kind": "key", "events": 6, "humanEvidenceFamilies": ["typing_cadence"], "agentEvidenceFamilies": [] },
+          { "t": 4, "kind": "click", "events": 1, "humanEvidenceFamilies": [], "agentEvidenceFamilies": ["pointer_provenance"] },
+          { "t": 6, "kind": "scroll", "events": 8, "humanEvidenceFamilies": ["scroll_behavior"], "agentEvidenceFamilies": [] },
+          { "t": 20, "kind": "key", "events": 12, "humanEvidenceFamilies": [], "agentEvidenceFamilies": [] },
+          { "t": 20, "kind": "click", "events": 1, "humanEvidenceFamilies": [], "agentEvidenceFamilies": ["pointer_provenance"] },
+          { "t": 22, "kind": "scroll", "events": 2, "humanEvidenceFamilies": [], "agentEvidenceFamilies": [] },
+          { "t": 24, "kind": "click", "events": 1, "humanEvidenceFamilies": [], "agentEvidenceFamilies": ["pointer_provenance"] }
+        ]
+      },
+      "status": "detected",
+      "actors": ["human", "agent", "human", "unknown", "agent", "unknown", "agent"],
+      "directions": ["human_to_agent"],
+      "atQ": [20]
     },
     {
       "name": "unknown does not bridge actors",
