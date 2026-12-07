@@ -59,8 +59,12 @@ test('community captures require permanent consent metadata and declared limitat
     caveats: ['One operator.'],
     signals: {},
     capture: {
+      inputMethods: ['keyboard'],
+      inputTransport: 'local',
+      settings: [],
+      sessionContexts: [],
       community: {
-        schemaVersion: 1,
+        schemaVersion: 2,
         familyId: 'a'.repeat(64),
         sampleFingerprint: 'b'.repeat(64),
         publicationConsent: 'permanent-publication-mit-v1',
@@ -85,6 +89,20 @@ test('community captures require permanent consent metadata and declared limitat
       capture: { community: { ...sample.capture.community, contributorName: 'not allowed' } },
     }),
     /unknown or missing fields/
+  );
+  assert.throws(
+    () => validate({
+      ...sample,
+      capture: { ...sample.capture, inputMethods: ['telepathy'] },
+    }),
+    /input methods are missing or unsupported/
+  );
+  assert.throws(
+    () => validate({
+      ...sample,
+      capture: { ...sample.capture, inputTransport: 'undeclared' },
+    }),
+    /input transport is missing or unsupported/
   );
 });
 

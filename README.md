@@ -1205,6 +1205,10 @@ The most useful contribution right now is **captured traces from real browsers
 driven by real people**. The benchmark corpus is currently scripted personas from
 a single machine, which bounds what any false-positive number from it can mean.
 `bench/corpus/captured/` takes new samples directly — see [bench/README.md](bench/README.md).
+The target browser/OS and human-control matrix is documented in
+[bench/HUMAN-CONTROL-PANEL.md](bench/HUMAN-CONTROL-PANEL.md); external permanent
+captures use the privacy-screened process in
+[bench/COMMUNITY-CONTRIBUTIONS.md](bench/COMMUNITY-CONTRIBUTIONS.md).
 
 Other open areas are listed in [CONTRIBUTING.md](CONTRIBUTING.md#what-is-most-useful-right-now),
 along with how to run the test suites and what to measure before adding a detector.

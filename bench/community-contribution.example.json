@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "publicationConsent": {
     "permanentPublic": true,
     "license": "MIT",
@@ -36,6 +36,9 @@
       "inputMethods": [
         "keyboard"
       ],
+      "inputTransport": "local",
+      "settings": [],
+      "sessionContexts": [],
       "assistiveTechnology": []
     },
     "endpoint": "/api/score",

@@ -11,7 +11,7 @@ const {
 
 function contribution(overrides = {}) {
   const base = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     publicationConsent: {
       permanentPublic: true,
       license: 'MIT',
@@ -38,6 +38,9 @@ function contribution(overrides = {}) {
         browser: { name: 'safari', versionMajor: 26 },
         os: { name: 'macos', versionMajor: 26 },
         inputMethods: ['keyboard'],
+        inputTransport: 'local',
+        settings: [],
+        sessionContexts: [],
         assistiveTechnology: [
           { name: 'voiceover', versionMajor: 26, settings: ['quick-nav-on'] },
         ],
@@ -175,6 +178,9 @@ test('accessibility tooling remains legitimate human evidence', () => {
         browser: { name: 'edge', versionMajor: 156 },
         os: { name: 'windows', versionMajor: 11 },
         inputMethods: ['keyboard'],
+        inputTransport: 'local',
+        settings: [],
+        sessionContexts: [],
         assistiveTechnology: [
           { name: 'nvda', versionMajor: 2026, settings: ['browse-mode'] },
         ],
@@ -198,6 +204,9 @@ test('agent contributions require pinned actor metadata and observed-agent evide
         browser: { name: 'chrome', versionMajor: 156 },
         os: { name: 'macos', versionMajor: 26 },
         inputMethods: ['mouse', 'keyboard'],
+        inputTransport: 'local',
+        settings: [],
+        sessionContexts: [],
         assistiveTechnology: [],
       },
     },
@@ -240,7 +249,63 @@ test('coverage is aggregate and never exposes family or contributor identifiers'
   assert.equal(coverage.captures, 2);
   assert.equal(coverage.captureFamilies, 1);
   assert.deepEqual(coverage.browsers, { safari: 2 });
+  assert.deepEqual(coverage.inputTransports, { local: 2 });
+  assert.deepEqual(coverage.environmentSettings, {});
+  assert.deepEqual(coverage.sessionContexts, {});
   assert.deepEqual(coverage.assistiveTechnology, { voiceover: 2 });
   assert.equal(serialized.includes(first.capture.community.familyId), false);
   assert.equal(serialized.includes(first.id), false);
+});
+
+test('preserves required human-control modalities without free-form environment data', () => {
+  const { sample } = prepareContribution(contribution({
+    sample: {
+      scenario: 'edge-windows-remote-ime-pen',
+      environment: {
+        browser: { name: 'edge', versionMajor: 159 },
+        os: { name: 'windows', versionMajor: 11 },
+        inputMethods: ['pen', 'ime', 'dictation', 'paste'],
+        inputTransport: 'remote-desktop',
+        settings: ['reduced-motion'],
+        sessionContexts: ['background-tab-return'],
+        assistiveTechnology: [],
+      },
+    },
+  }));
+
+  assert.deepEqual(sample.capture.inputMethods, ['dictation', 'ime', 'paste', 'pen']);
+  assert.equal(sample.capture.inputTransport, 'remote-desktop');
+  assert.deepEqual(sample.capture.settings, ['reduced-motion']);
+  assert.deepEqual(sample.capture.sessionContexts, ['background-tab-return']);
+
+  const coverage = summarizeCommunityCoverage([sample]);
+  assert.deepEqual(coverage.inputMethods, { dictation: 1, ime: 1, paste: 1, pen: 1 });
+  assert.deepEqual(coverage.inputTransports, { 'remote-desktop': 1 });
+  assert.deepEqual(coverage.environmentSettings, { 'reduced-motion': 1 });
+  assert.deepEqual(coverage.sessionContexts, { 'background-tab-return': 1 });
+});
+
+test('rejects the superseded community schema and missing bounded environment fields', () => {
+  assert.throws(
+    () => prepareContribution({ ...contribution(), schemaVersion: 1 }),
+    /unsupported schemaVersion/
+  );
+  const missingTransport = contribution();
+  delete missingTransport.sample.environment.inputTransport;
+  assert.throws(
+    () => prepareContribution(missingTransport),
+    /inputTransport must be one of/
+  );
+  const unknownSetting = contribution();
+  unknownSetting.sample.environment.settings = ['private-free-form-setting'];
+  assert.throws(
+    () => prepareContribution(unknownSetting),
+    /settings must be one of reduced-motion/
+  );
+  const unknownContext = contribution();
+  unknownContext.sample.environment.sessionContexts = ['private-lifecycle-note'];
+  assert.throws(
+    () => prepareContribution(unknownContext),
+    /sessionContexts must be one of background-tab-return/
+  );
 });

@@ -16,6 +16,10 @@ Controlled human/agent transitions use the
 [mixed-control calibration protocol](capture/HANDOFF_CALIBRATION.md). These
 reports stay outside the single-actor corpus and measure classification,
 direction, missed/extra transitions, and timing error.
+The [human-control panel protocol](HUMAN-CONTROL-PANEL.md) coordinates ordinary,
+assistive, remote-input, and mixed-control evidence without counting repeated
+runs as independent people. Permanent external captures use the separate
+[community contribution path](COMMUNITY-CONTRIBUTIONS.md).
 
 FCaptcha has always made claims about false positives — that keyboard-only users
 are exempt, that privacy extensions are safe, that touch users are not treated as
