@@ -38,7 +38,10 @@ async function measure(page, customAlias) {
     }
     if (customAlias) {
       const style = document.createElement('style');
-      style.textContent = '@font-face{font-family:"Research Page Alias";src:local("Arial")}';
+      style.textContent = [
+        '@font-face{font-family:BlinkMacSystemFont;src:local("Arial")}',
+        '@font-face{font-family:-apple-system;src:local("Arial")}',
+      ].join('');
       document.head.append(style);
       await document.fonts.ready;
     }
@@ -65,7 +68,6 @@ async function measure(page, customAlias) {
       aliases: {
         apple: relation('-apple-system'),
         blink: relation('BlinkMacSystemFont'),
-        pageDefined: customAlias ? relation('"Research Page Alias"') : 'unsupported',
       },
     };
   }, { customAlias });

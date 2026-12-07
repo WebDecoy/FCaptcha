@@ -2,7 +2,10 @@
 
 This harness measures whether Apple CSS system-font aliases resolve with the
 browser's generic `system-ui` family under native, UA-switched, mobile-emulated,
-and page-defined-alias conditions. It is research-only and is not imported by
+and page-defined alias-collision conditions. The collision condition declares
+font faces with the measured alias names and a fixed local source; it retains
+only the resulting relationship, not whether that local font exists. The
+harness is research-only and is not imported by
 the FCaptcha client or any server.
 
 The retained result contains only a coarse OS claim and one of five relations:
