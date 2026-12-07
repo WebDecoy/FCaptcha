@@ -16,6 +16,6 @@
     "test": "node --test lib/*.test.js"
   },
   "devDependencies": {
-    "playwright": "^1.65.1"
+    "playwright": "^1.65.2"
   }
 }
