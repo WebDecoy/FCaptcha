@@ -1,6 +1,6 @@
 {
   "name": "@webdecoy/fcaptcha-react",
-  "version": "1.54.1",
+  "version": "1.55.0",
   "description": "Official React component for the FCaptcha browser widget",
   "type": "module",
   "main": "index.js",

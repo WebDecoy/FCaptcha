@@ -15,6 +15,8 @@ reading would call major. Read the **Breaking** entries rather than the number.
 
 ## [Unreleased]
 
+## [1.55.0] — 2026-12-06
+
 ### Added
 - Add bounded `hidden-page-input-v1` telemetry across the browser client and
   Node.js, Go, and Python servers. It records only trusted hidden-page action
@@ -27,6 +29,17 @@ reading would call major. Read the **Breaking** entries rather than the number.
   count. Coordinates, targets, selectors, paths, and page content never leave
   the browser. The result is observe-only and cannot change scoring, token
   decisions, recommendations, challenge cost, or blocking policy.
+- Add a versioned human-control panel protocol and community schema for
+  consented calibration. It supports bounded labels for dictation, IME, pen,
+  paste, remote transport, reduced motion, and background-tab input while
+  retaining only aggregate privacy accounting. The panel records evidence; it
+  does not fabricate human captures or change production decisions.
+
+### Research
+- Add a reproducible system-font-alias harness covering three operating-system
+  families and three browser engines. The resulting portability and
+  false-positive evidence explicitly rejects the alias as a production
+  detection signal.
 
 ## [1.54.1] — 2026-12-05
 
