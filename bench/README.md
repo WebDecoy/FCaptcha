@@ -2,6 +2,10 @@
 
 A labeled corpus, a replayer, and per-signal false-positive accounting.
 
+Research-only system-font alias coherence measurements live in
+[`research/font-alias/`](research/font-alias/). They retain coarse relationship
+outcomes only and are not production telemetry or detector inputs.
+
 For separate browser measurements with Camoufox, automated Firefox controls,
 and manual browser sessions, see [the browser recorder](capture/CAMOUFOX.md).
 Those research outputs are kept outside the committed human corpus.
