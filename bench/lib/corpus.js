@@ -70,6 +70,15 @@ const LABEL_EVIDENCE = new Set([
   'simulated-agent',
   'literature-agent',
 ]);
+const COMMUNITY_INPUT_METHODS = new Set([
+  'autofill', 'dictation', 'ime', 'keyboard', 'mouse', 'password-manager',
+  'paste', 'pen', 'switch-input', 'touch', 'trackpad', 'voice-control',
+]);
+const COMMUNITY_INPUT_TRANSPORTS = new Set([
+  'local', 'remote-browser', 'remote-desktop', 'virtual-machine-console', 'other',
+]);
+const COMMUNITY_ENVIRONMENT_SETTINGS = new Set(['reduced-motion']);
+const COMMUNITY_SESSION_CONTEXTS = new Set(['background-tab-return']);
 
 /** Human labels strong enough to support an observed false-positive result. */
 const HUMAN_FP_EVIDENCE = new Set(['verified-human', 'paired-human-control']);
@@ -122,7 +131,7 @@ function validate(sample, where) {
         communityFields.some((field, index) => field !== expectedCommunityFields[index])) {
       fail(`${sample.id}: community metadata contains unknown or missing fields`);
     }
-    if (community.schemaVersion !== 1) fail(`${sample.id}: unsupported community schema version`);
+    if (community.schemaVersion !== 2) fail(`${sample.id}: unsupported community schema version`);
     if (!/^[a-f0-9]{64}$/.test(community.familyId || '')) {
       fail(`${sample.id}: community familyId must be a SHA-256 digest`);
     }
@@ -131,6 +140,21 @@ function validate(sample, where) {
     }
     if (community.publicationConsent !== 'permanent-publication-mit-v1') {
       fail(`${sample.id}: community publication consent is missing`);
+    }
+    if (!Array.isArray(sample.capture.inputMethods) || sample.capture.inputMethods.length < 1 ||
+        sample.capture.inputMethods.some((value) => !COMMUNITY_INPUT_METHODS.has(value))) {
+      fail(`${sample.id}: community input methods are missing or unsupported`);
+    }
+    if (!COMMUNITY_INPUT_TRANSPORTS.has(sample.capture.inputTransport)) {
+      fail(`${sample.id}: community input transport is missing or unsupported`);
+    }
+    if (!Array.isArray(sample.capture.settings) ||
+        sample.capture.settings.some((value) => !COMMUNITY_ENVIRONMENT_SETTINGS.has(value))) {
+      fail(`${sample.id}: community environment settings are missing or unsupported`);
+    }
+    if (!Array.isArray(sample.capture.sessionContexts) ||
+        sample.capture.sessionContexts.some((value) => !COMMUNITY_SESSION_CONTEXTS.has(value))) {
+      fail(`${sample.id}: community session contexts are missing or unsupported`);
     }
     if (!Array.isArray(sample.caveats) || sample.caveats.length === 0 ||
         sample.caveats.some((value) => typeof value !== 'string' || !value)) {

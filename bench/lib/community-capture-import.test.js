@@ -11,7 +11,7 @@ const { parseArgs, run } = require('../tools/prepare-community-contribution');
 
 function source() {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     publicationConsent: {
       permanentPublic: true,
       license: 'MIT',
@@ -38,6 +38,9 @@ function source() {
         browser: { name: 'firefox', versionMajor: 160 },
         os: { name: 'linux', versionMajor: 26 },
         inputMethods: ['keyboard'],
+        inputTransport: 'local',
+        settings: [],
+        sessionContexts: [],
         assistiveTechnology: [],
       },
       endpoint: '/api/score',

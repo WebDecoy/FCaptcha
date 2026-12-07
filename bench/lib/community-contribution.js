@@ -4,7 +4,7 @@ const crypto = require('crypto');
 
 const { sanitizeSignals } = require('./research-import');
 
-const COMMUNITY_SCHEMA_VERSION = 1;
+const COMMUNITY_SCHEMA_VERSION = 2;
 const CONSENT_STATEMENT =
   'I consent to permanent public publication of this sanitized FCaptcha benchmark capture under the MIT license.';
 
@@ -12,14 +12,27 @@ const BROWSERS = new Set(['chrome', 'edge', 'firefox', 'safari', 'other']);
 const OPERATING_SYSTEMS = new Set(['android', 'ios', 'linux', 'macos', 'windows', 'other']);
 const INPUT_METHODS = new Set([
   'autofill',
+  'dictation',
+  'ime',
   'keyboard',
   'mouse',
   'password-manager',
+  'paste',
+  'pen',
   'switch-input',
   'touch',
   'trackpad',
   'voice-control',
 ]);
+const INPUT_TRANSPORTS = new Set([
+  'local',
+  'remote-browser',
+  'remote-desktop',
+  'virtual-machine-console',
+  'other',
+]);
+const ENVIRONMENT_SETTINGS = new Set(['reduced-motion']);
+const SESSION_CONTEXTS = new Set(['background-tab-return']);
 const MODES = new Set(['form', 'invisible', 'widget']);
 const ENDPOINTS = new Set(['/api/score', '/api/verify']);
 const HUMAN_EVIDENCE = new Set(['verified-human', 'paired-human-control']);
@@ -179,7 +192,19 @@ function pseudonymizeStableHashes(value, nonce, redactions, path = 'signals') {
 }
 
 function validateEnvironment(environment) {
-  exactKeys(environment, new Set(['browser', 'os', 'inputMethods', 'assistiveTechnology']), 'sample.environment');
+  exactKeys(
+    environment,
+    new Set([
+      'browser',
+      'os',
+      'inputMethods',
+      'inputTransport',
+      'settings',
+      'sessionContexts',
+      'assistiveTechnology',
+    ]),
+    'sample.environment'
+  );
   exactKeys(environment.browser, new Set(['name', 'versionMajor']), 'sample.environment.browser');
   exactKeys(environment.os, new Set(['name', 'versionMajor']), 'sample.environment.os');
 
@@ -199,6 +224,26 @@ function validateEnvironment(environment) {
   }
   clean.inputMethods = [...new Set(environment.inputMethods.map((value) =>
     requireEnum(value, INPUT_METHODS, 'sample.environment.inputMethods')
+  ))].sort();
+
+  clean.inputTransport = requireEnum(
+    environment.inputTransport,
+    INPUT_TRANSPORTS,
+    'sample.environment.inputTransport'
+  );
+
+  if (!Array.isArray(environment.settings) || environment.settings.length > 8) {
+    fail('sample.environment.settings must be an array of at most 8 values');
+  }
+  clean.settings = [...new Set(environment.settings.map((value) =>
+    requireEnum(value, ENVIRONMENT_SETTINGS, 'sample.environment.settings')
+  ))].sort();
+
+  if (!Array.isArray(environment.sessionContexts) || environment.sessionContexts.length > 8) {
+    fail('sample.environment.sessionContexts must be an array of at most 8 values');
+  }
+  clean.sessionContexts = [...new Set(environment.sessionContexts.map((value) =>
+    requireEnum(value, SESSION_CONTEXTS, 'sample.environment.sessionContexts')
   ))].sort();
 
   if (!Array.isArray(environment.assistiveTechnology) || environment.assistiveTechnology.length > 8) {
@@ -361,6 +406,9 @@ function prepareContribution(source, existingCorpus = []) {
       browser: metadata.environment.browser,
       os: metadata.environment.os,
       inputMethods: metadata.environment.inputMethods,
+      inputTransport: metadata.environment.inputTransport,
+      settings: metadata.environment.settings,
+      sessionContexts: metadata.environment.sessionContexts,
       assistiveTechnology: metadata.environment.assistiveTechnology,
       endpoint: metadata.endpoint,
       mode: metadata.mode,
@@ -410,6 +458,9 @@ function summarizeCommunityCoverage(samples) {
     browsers: countBy(community.map((sample) => sample.capture.browser.name)),
     operatingSystems: countBy(community.map((sample) => sample.capture.os.name)),
     inputMethods: countBy(community.flatMap((sample) => sample.capture.inputMethods)),
+    inputTransports: countBy(community.map((sample) => sample.capture.inputTransport)),
+    environmentSettings: countBy(community.flatMap((sample) => sample.capture.settings)),
+    sessionContexts: countBy(community.flatMap((sample) => sample.capture.sessionContexts)),
     assistiveTechnology: countBy(
       community.flatMap((sample) => sample.capture.assistiveTechnology.map((tool) => tool.name))
     ),

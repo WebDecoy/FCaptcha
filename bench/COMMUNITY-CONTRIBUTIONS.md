@@ -39,6 +39,9 @@ family once in independent-human denominators.
 
 Start from [`community-contribution.example.json`](community-contribution.example.json).
 The schema is closed: unknown fields fail instead of being silently retained.
+Schema v2 adds bounded labels for the input controls required by the human
+panel. Schema v1 inputs are rejected instead of guessing whether an omitted
+transport was local or remote.
 
 - `publicationConsent` must contain the exact permanent-publication statement,
   `permanentPublic: true`, and `license: "MIT"`.
@@ -53,8 +56,26 @@ The schema is closed: unknown fields fail instead of being silently retained.
 - Browser, OS, input, assistive-tool, and agent versions are deliberately
   coarse. Agent captures also require a bounded actor name/version and, when
   available, a full Git commit.
+- `inputMethods` accepts only `autofill`, `dictation`, `ime`, `keyboard`,
+  `mouse`, `password-manager`, `paste`, `pen`, `switch-input`, `touch`,
+  `trackpad`, and `voice-control`. List only methods a person actually used in
+  the captured session.
+- `inputTransport` is one of `local`, `remote-browser`, `remote-desktop`,
+  `virtual-machine-console`, or `other`. Remote transport is context, not
+  automation evidence.
+- `settings` is a bounded environment list. It currently accepts only
+  `reduced-motion`; do not put a personal accessibility profile or free-form
+  notes there.
+- `sessionContexts` is a bounded lifecycle list. It currently accepts only
+  `background-tab-return`; it describes the captured workflow and is not actor
+  evidence.
 - `signals` is the captured FCaptcha signal object. Never add form values or
   page content to it.
+
+The target environments, separation rules, and stop conditions are in the
+[human-control panel protocol](HUMAN-CONTROL-PANEL.md). A contribution can fill
+one cell in that matrix; it does not establish a population false-positive
+rate or complete the panel by itself.
 
 ## Prepare and inspect
 

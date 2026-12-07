@@ -67,6 +67,14 @@ Use these recorder-only fixtures:
 | Password manager | `password-manager-form-entry` | `credentials` | Fill the fictional username/password from the isolated test vault. |
 | Explicit paste | `explicit-paste-form-entry` | `basic` | Paste a fictional value using the declared keyboard/menu workflow. |
 | Reduced-motion anchor navigation | `reduced-motion-anchor-navigation` | `basic` | Enable the OS/browser reduced-motion setting, use the page anchor in both directions, then submit. |
+| IME composition | `ime-composition-form-entry` | `basic` | Compose and commit fictional test text through the real OS IME; retain no composed text. |
+| Touch | `touch-form-entry` | `basic` | Navigate, enter fictional values, scroll, and submit with the real touchscreen. |
+| Pen | `pen-form-entry` | `basic` | Navigate and submit with the real pen path; retain no coordinates, pressure, handwriting, or content. |
+
+Remote desktop, remote browser, and virtual-machine console are input
+transports rather than assistive workflows. Run the applicable workflow through
+the real transport and declare that transport in the schema-v2 community
+record. Do not infer automation from translated or synthesized platform events.
 
 Do not combine workflows. Separate captures make a match attributable and make
 unavailable tools reportable as coverage gaps instead of ambiguous evidence.

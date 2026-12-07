@@ -26,8 +26,9 @@ independent-human denominators.
 ## Collection and versions
 
 Committed captures record the FCaptcha client version/hash when the capture
-path provides it. Community contributions use permanent-publication schema v1,
-coarse browser/OS/tool major versions, a test-only context, declared
+path provides it. Community contributions use permanent-publication schema v2,
+coarse browser/OS/tool major versions, bounded input-method, input-transport,
+environment-setting, and session-context labels, a test-only context, declared
 limitations, and a machine-readable redaction manifest. Historical samples
 predating that schema retain their original provenance rather than being
 retroactively described as community contributions.
@@ -39,7 +40,7 @@ cd bench
 npm run community:coverage
 ```
 
-At introduction of schema v1 the community subset contains 0 captures from 0
+At introduction of schema v2 the community subset contains 0 captures from 0
 capture families. The existing corpus is primarily one project's scripted and
 manually observed configurations; the command output, not contributor identity,
 is the maintained coverage record as contributions arrive.
