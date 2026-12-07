@@ -3,29 +3,43 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { chromium, devices } = require('playwright');
+const { chromium, firefox, webkit } = require('playwright');
 const { coarseOS, coherence, summarize, validEnvironmentLabel } = require('../../lib/font-alias-research');
 
 const SCHEMA = 'system-font-alias-research-v1';
-const profiles = [
-  { id: 'native', options: {} },
-  { id: 'ua-macos', options: { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/156 Safari/537.36' } },
-  { id: 'ua-windows', options: { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/156 Safari/537.36' } },
-  { id: 'ua-linux', options: { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/156 Safari/537.36' } },
-  { id: 'mobile-emulation', options: { ...devices['iPhone 13'] } },
-];
+const launchers = { chromium, firefox, webkit };
+
+function profiles(engine) {
+  return [
+    { id: 'native', options: {} },
+    { id: 'ua-macos', options: { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/156 Safari/537.36' } },
+    { id: 'ua-windows', options: { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/156 Safari/537.36' } },
+    { id: 'ua-linux', options: { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/156 Safari/537.36' } },
+    { id: 'mobile-emulation', options: {
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 3,
+      hasTouch: true,
+      ...(engine === 'chromium' ? { isMobile: true } : {}),
+    } },
+  ];
+}
 
 function parse(argv) {
   const result = {};
   for (let i = 2; i < argv.length; i++) {
     if (argv[i] === '--out') result.out = argv[++i];
     else if (argv[i] === '--environment') result.environment = argv[++i];
+    else if (argv[i] === '--engine') result.engine = argv[++i];
     else throw new Error(`unknown argument: ${argv[i]}`);
   }
-  if (!result.out || !result.environment) throw new Error('--out and --environment are required');
+  if (!result.out || !result.environment || !result.engine) {
+    throw new Error('--out, --environment and --engine are required');
+  }
   if (!validEnvironmentLabel(result.environment)) {
     throw new Error('--environment must be a lowercase coarse label');
   }
+  if (!launchers[result.engine]) throw new Error('--engine must be chromium, firefox or webkit');
   return result;
 }
 
@@ -74,10 +88,10 @@ async function measure(page, customAlias) {
 }
 
 async function run(options) {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchers[options.engine].launch({ headless: true });
   const rows = [];
   try {
-    for (const profile of profiles) {
+    for (const profile of profiles(options.engine)) {
       for (const customAlias of [false, true]) {
         const context = await browser.newContext(profile.options);
         try {
@@ -101,7 +115,7 @@ async function run(options) {
   return {
     schema: SCHEMA,
     environment: options.environment,
-    engine: 'chromium',
+    engine: options.engine,
     rows,
     summary: summarize(rows),
     safety: {

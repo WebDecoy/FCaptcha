@@ -14,17 +14,38 @@ permissions:
 
 jobs:
   probe:
-    name: ${{ matrix.environment }}
+    name: ${{ matrix.environment }} / ${{ matrix.engine }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: macos-15
             environment: github-macos-15-arm64
+            engine: chromium
+          - os: macos-15
+            environment: github-macos-15-arm64
+            engine: firefox
+          - os: macos-15
+            environment: github-macos-15-arm64
+            engine: webkit
           - os: windows-2025
             environment: github-windows-2025-x64
+            engine: chromium
+          - os: windows-2025
+            environment: github-windows-2025-x64
+            engine: firefox
+          - os: windows-2025
+            environment: github-windows-2025-x64
+            engine: webkit
           - os: ubuntu-24.04
             environment: github-ubuntu-2404-x64
+            engine: chromium
+          - os: ubuntu-24.04
+            environment: github-ubuntu-2404-x64
+            engine: firefox
+          - os: ubuntu-24.04
+            environment: github-ubuntu-2404-x64
+            engine: webkit
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -38,13 +59,13 @@ jobs:
           cache-dependency-path: bench/package-lock.json
       - run: npm ci
       - if: runner.os == 'Linux'
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps ${{ matrix.engine }}
       - if: runner.os != 'Linux'
-        run: npx playwright install chromium
+        run: npx playwright install ${{ matrix.engine }}
       - run: node --test lib/font-alias-research.test.js
-      - run: node research/font-alias/probe.js --environment ${{ matrix.environment }} --out test-results/font-alias/${{ runner.os }}.json
+      - run: node research/font-alias/probe.js --environment ${{ matrix.environment }} --engine ${{ matrix.engine }} --out test-results/font-alias/${{ runner.os }}-${{ matrix.engine }}.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: font-alias-${{ runner.os }}
+          name: font-alias-${{ runner.os }}-${{ matrix.engine }}
           path: bench/test-results/font-alias/*.json
           if-no-files-found: error

@@ -23,12 +23,14 @@ npm ci
 npx playwright install chromium
 node research/font-alias/probe.js \
   --environment local-declared-environment \
+  --engine chromium \
   --out test-results/font-alias/local.json
 ```
 
-The CI research matrix runs the same probe on macOS, Windows, and Linux. Runner
-images and Playwright Chromium are controlled environments, not a population
-sample or a substitute for stock Safari, Firefox, Edge, Chrome, font packs,
+The CI research matrix runs the same probe with clean Chromium, Firefox and
+WebKit engines on macOS, Windows, and Linux. Runner images and Playwright browser
+builds are controlled environments, not a population sample or a substitute
+for installed Safari, Firefox, Edge, Chrome, font packs,
 enterprise policies, accessibility tools, or real users. UA switching and
 device emulation change claims, not the host font resolver. Page-defined font
 faces and legitimately installed cross-platform font packs can collide with
