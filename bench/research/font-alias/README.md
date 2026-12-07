@@ -36,3 +36,6 @@ device emulation change claims, not the host font resolver. Page-defined font
 faces and legitimately installed cross-platform font packs can collide with
 OS-specific aliases. For those reasons even a repeatable contradiction has no
 standalone bot meaning and must remain outside scoring and enforcement.
+
+See [`RESULTS.md`](RESULTS.md) for the retained cross-OS/engine measurement and
+promotion decision.
