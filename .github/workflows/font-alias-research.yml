@@ -24,7 +24,7 @@ jobs:
           - os: windows-2025
             environment: github-windows-2025-x64
           - os: ubuntu-24.04
-            environment: github-ubuntu-24.04-x64
+            environment: github-ubuntu-2404-x64
     runs-on: ${{ matrix.os }}
     defaults:
       run:
