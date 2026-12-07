@@ -89,6 +89,7 @@ async function measure(page, customAlias) {
 
 async function run(options) {
   const browser = await launchers[options.engine].launch({ headless: true });
+  const engineVersion = browser.version();
   const rows = [];
   try {
     for (const profile of profiles(options.engine)) {
@@ -116,6 +117,7 @@ async function run(options) {
     schema: SCHEMA,
     environment: options.environment,
     engine: options.engine,
+    engineVersion,
     rows,
     summary: summarize(rows),
     safety: {
