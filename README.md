@@ -16,7 +16,9 @@
 
 **[Try the Live Demo](https://webdecoy.com/product/fcaptcha-demo/)** · [Product overview](https://webdecoy.com/product/fcaptcha/)
 
-Want to see which bots visit your whole site? [Create a free WebDecoy account](https://app.webdecoy.com/login?intent=signup). You do not need an account to self-host FCaptcha.
+**Don't want to run a server?** WebDecoy hosts FCaptcha at `fcaptcha.webdecoy.com` on every plan, Free included. [Create a free WebDecoy account](https://app.webdecoy.com/login?intent=signup&utm_source=github&utm_medium=readme&utm_campaign=fcaptcha&utm_content=hosted_top), copy your site key, add the widget and verify tokens on your server. See the [hosted setup guide](https://docs.webdecoy.com/fcaptcha/webdecoy-hosted/). The same account shows which bots visit the rest of your site.
+
+Self-hosting is free, open source and needs no account: start below.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/WebDecoy/FCaptcha)
 [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/template?referralCode=webdecoy&template=https://github.com/WebDecoy/FCaptcha)
