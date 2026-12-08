@@ -622,7 +622,7 @@ correlation and should not grow into it.
 ### Declared Agents & Reputation
 - Self-identifying AI-agent user-agents (ClaudeBot, Claude-User, GPTBot, ChatGPT-User, OAI-SearchBot, PerplexityBot, Google-Extended, CCBot, Bytespider, meta-externalagent, Amazonbot, cohere-ai, …)
 - Web Bot Auth (RFC 9421 HTTP Message Signatures) — cryptographic signature verification against the agent's published key directory (verified / forged / unverified), Go + Node + Python
-- Personal Agent Protocol (Poppy) — delegated-session verification for personal agents such as Meta's Muse (verified and delegated / forged / unverified), Go + Node + Python
+- Personal Agent Protocol (Poppy): delegated-session verification for personal agents such as Meta's Muse (verified and delegated / forged / unverified), Go + Node + Python
 - Local datacenter-range reputation checks; FCaptcha does not perform visitor-derived reverse-DNS lookups
 
 ## AI Agent Detection
