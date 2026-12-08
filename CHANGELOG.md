@@ -15,6 +15,19 @@ reading would call major. Read the **Breaking** entries rather than the number.
 
 ## [Unreleased]
 
+### Added
+
+- **Personal Agent Protocol (Poppy) verification** in all three servers. A
+  request carrying a `Poppy-Session` from a trusted agent (Meta's Muse) is
+  verified: the delegation is checked against the agent's published keys,
+  and the session against this request's method, URL and time. A verified
+  session is a `declared_ai` detection marked `verified` and `delegated` (the
+  agent acts for a user; the user is never identified). A forged session
+  from a trusted agent is a contributory `bot` signal, like a forged Web Bot
+  Auth signature. A session that can't be judged is only an identification.
+  When either protocol verifies, the other's failure is not scored.
+  Trust is curated: the `client_id` a request names is never fetched.
+
 ## [1.55.0] — 2026-12-06
 
 ### Added

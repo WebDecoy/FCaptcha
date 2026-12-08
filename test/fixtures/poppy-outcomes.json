@@ -1,0 +1,30 @@
+{
+  "_comment": "Personal Agent Protocol verdict -> detection contract, shared by the Go, Node and Python servers.",
+  "cases": [
+    {
+      "status": "verified",
+      "expectedCategory": "declared_ai",
+      "expectedVerified": true,
+      "expectedDelegated": true,
+      "reasonContains": "Verified AI agent (Personal Agent Protocol)"
+    },
+    {
+      "status": "invalid",
+      "expectedCategory": "bot",
+      "expectedVerified": false,
+      "expectedDelegated": false,
+      "reasonContains": "Forged Personal Agent Protocol session"
+    },
+    {
+      "status": "unknown_key",
+      "expectedCategory": "declared_ai",
+      "expectedVerified": false,
+      "expectedDelegated": false,
+      "reasonContains": "unverified"
+    },
+    {
+      "status": "none",
+      "expectedCategory": null
+    }
+  ]
+}

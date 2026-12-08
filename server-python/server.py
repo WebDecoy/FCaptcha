@@ -2430,7 +2430,14 @@ def web_bot_auth_detections(request: Request) -> List[Dict[str, Any]]:
     raw_path = request.scope.get("raw_path", b"/").decode("ascii", "surrogateescape")
     query = request.scope.get("query_string", b"").decode("ascii", "surrogateescape")
     target = f"{scheme}://{host}{raw_path}" + (f"?{query}" if query else "")
-    return request_detections(request.method, target, raw_headers)
+    # A Personal Agent Protocol session is checked alongside; the two verdicts
+    # are merged so a verified signature under either protocol wins.
+    import poppy
+
+    return poppy.merge_agent_detections(
+        request_detections(request.method, target, raw_headers),
+        poppy.request_detections(request.method, target, raw_headers),
+    )
 
 
 def stateful_route(fn):

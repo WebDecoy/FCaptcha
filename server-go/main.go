@@ -490,7 +490,14 @@ type DetectionInfo struct {
 // real *http.Request to rebuild the signature base accurately (see
 // ScoringEngine.CheckWebBotAuth). Injected into the detection list the same way
 // signal-commitment detections are.
+//
+// A Personal Agent Protocol session is checked alongside and the two are
+// merged (see mergeAgentDetections).
 func webBotAuthDetections(engine *ScoringEngine, r *http.Request) []DetectionResult {
+	return mergeAgentDetections(signedAgentDetections(engine, r), poppyDetections(poppyKeys, r))
+}
+
+func signedAgentDetections(engine *ScoringEngine, r *http.Request) []DetectionResult {
 	// Cheap gate: skip the work (and any directory fetch) unless the signature
 	// pair is present. Signature-Agent may legitimately be absent when the key
 	// is pre-shared, but these two are always required.
