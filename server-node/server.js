@@ -10,6 +10,7 @@ const crypto = require('crypto');
 const path = require('path');
 const detection = require('./detection');
 const webbotauth = require('./webbotauth');
+const poppy = require('./poppy');
 const { ProxyTrust, networkIdentity } = require('./clientip');
 const { BoundedMap, BoundedSet, SiteKeyGuard } = require('./limits');
 const { signingSecretFromEnv, experimentalBlockingEnabled } = require('./config');
@@ -546,13 +547,22 @@ async function verifyToken(token, ip = null) {
 // verifyWebBotAuth runs Web Bot Auth verification and never throws into the
 // request path: any unexpected error degrades to no detection (fail open), so a
 // verification bug can't turn a scoring request into a 500.
+// A Personal Agent Protocol session is checked alongside and the two verdicts
+// are merged (poppy.mergeAgentDetections).
 async function verifyWebBotAuth(req) {
+  let signed = [];
+  let delegated = [];
   try {
-    return await webbotauth.checkWebBotAuth(req);
+    signed = await webbotauth.checkWebBotAuth(req);
   } catch (e) {
     console.error('[webbotauth] verification error:', e && e.message);
-    return [];
   }
+  try {
+    delegated = await poppy.checkPoppy(req);
+  } catch (e) {
+    console.error('[poppy] verification error:', e && e.message);
+  }
+  return poppy.mergeAgentDetections(signed, delegated);
 }
 
 // preDetections are detections computed by the caller (the route handler) that
