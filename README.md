@@ -159,7 +159,7 @@ is in `fcaptcha_score` there.
 - **Drop-in for Turnstile / reCAPTCHA / hCaptcha** - Serves the same `siteverify` contract on the same paths, so migrating an existing backend is a base-URL change; tokens carry a signed `hostname` and `action` your app can check
 - **Single click or invisible** - Checkbox mode like Turnstile/reCAPTCHA v2, or invisible mode like reCAPTCHA v3
 - **AI-agent signals** - Scores measured traces from vision agents, DOM/CDP-driven tools, and synthetic input that reports `isTrusted: true`; no single signal is claimed to identify every agent or model
-- **Declared & verified agents** - Flags self-declaring agents (ClaudeBot, GPTBot, ChatGPT-User, PerplexityBot, Bytespider…) and *cryptographically verifies* Web Bot Auth (RFC 9421) signed requests against the agent's published key directory, surfaced as a distinct category so your app can *allow* polite/verified agents and block the rest
+- **Declared & verified agents** - Flags self-declaring agents (ClaudeBot, GPTBot, ChatGPT-User, PerplexityBot, Bytespider…) and *cryptographically verifies* Web Bot Auth (RFC 9421) signed requests and Personal Agent Protocol (Poppy) sessions against the agent's published keys, surfaced as a distinct category so your app can *allow* polite/verified agents and block the rest
 - **Proof of Work** - Server-verified SHA-256 hashcash with 256-bit HMAC signing, per-challenge nonces, and signal commitment that binds the challenge to the collected signals. A liveness and timing gate rather than a cost function — see [what it does and does not buy you](#what-the-proof-of-work-does-and-does-not-buy-you)
 - **Comprehensive bot detection** - Headless browsers, WebDriver, Puppeteer, Playwright, Selenium, plus CDP console-attach detection
 - **Behavioral biometrics** - 40+ signals including micro-tremor, velocity/acceleration curves, trajectory analysis, coalesced pointer events, and teleport-click detection
@@ -622,6 +622,7 @@ correlation and should not grow into it.
 ### Declared Agents & Reputation
 - Self-identifying AI-agent user-agents (ClaudeBot, Claude-User, GPTBot, ChatGPT-User, OAI-SearchBot, PerplexityBot, Google-Extended, CCBot, Bytespider, meta-externalagent, Amazonbot, cohere-ai, …)
 - Web Bot Auth (RFC 9421 HTTP Message Signatures) — cryptographic signature verification against the agent's published key directory (verified / forged / unverified), Go + Node + Python
+- Personal Agent Protocol (Poppy) — delegated-session verification for personal agents such as Meta's Muse (verified and delegated / forged / unverified), Go + Node + Python
 - Local datacenter-range reputation checks; FCaptcha does not perform visitor-derived reverse-DNS lookups
 
 ## AI Agent Detection
@@ -666,6 +667,14 @@ Many legitimate agents and crawlers identify themselves — by user-agent (Claud
 - **unverified** (unreachable/blocked directory, timeout) → fails open to a presence-only signal; a directory it couldn't fetch is never treated as proof of spoofing.
 
 So declared and verified agents get policy handling instead of being treated as attackers, and a bot can't buy leniency just by attaching three unsigned headers. All three servers verify cryptographically; unsupported claims, unknown keys, and unavailable directories remain explicitly unverified.
+
+Personal agents that act for one user, such as Meta's Muse, also send a [Personal Agent Protocol](https://personalagentprotocol.org/docs/1.0/spec) (Poppy) session. FCaptcha checks the delegation against the agent's published keys and the session against the request's method, URL and time:
+
+- **verified** → `declared_ai` with `verified: true` and `delegated: true`: the agent is acting for a user. The user is never identified.
+- **forged** (a trusted agent's session that fails a check) → the same contributory bot signal as a forged signature.
+- **unverified** (an agent FCaptcha does not trust, a key it has not loaded, or an unreadable session) → presence only.
+
+Trusted Poppy agents are curated (Meta's Muse today); the `client_id` a request names is never fetched. When either protocol verifies, the other protocol's failure is not scored, since only the operator can produce a valid signature.
 
 ## API Reference
 

@@ -199,6 +199,16 @@ becomes a forgery accusation; it remains the existing `declared_ai`,
 `verified:false` presence signal. Only a resolved key that cryptographically
 rejects the request produces the low-confidence forged-signature signal.
 
+#### Personal Agent Protocol (Poppy) keys
+
+All three servers verify Poppy sessions from a curated agent list (Meta's
+Muse). Keys are fetched in the background from the agent's `client_id`
+metadata and `jwks_uri` (HTTPS only, no redirects, refreshed every six hours),
+so the server needs outbound HTTPS to `muse.ai`. Until the first fetch lands,
+a Poppy session is reported unverified, never forged. Forward the public scheme
+in `X-Forwarded-Proto` and preserve `Host`: the session is bound to the URL the
+agent requested.
+
 By default, `server-python` serves `client/fcaptcha.js` at `/fcaptcha.js` so integrators that expose a single `serverUrl` to their clients (and load the widget from `<serverUrl>/fcaptcha.js`) work out of the box. Set `FCAPTCHA_SERVE_CLIENT=false` to opt out (e.g. when hosting the widget on a CDN), or `FCAPTCHA_CLIENT_PATH=/abs/path/to/fcaptcha.js` to override the default lookup when `server-python/` is deployed without the sibling `client/` directory.
 
 ---
