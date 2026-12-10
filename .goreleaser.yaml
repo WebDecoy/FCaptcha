@@ -1,0 +1,46 @@
+# sources:
+# - https://github.com/WebDecoy/FCaptcha/blob/main/INSTALLATION.md: "go build -o fcaptcha-server ."
+# - https://github.com/WebDecoy/FCaptcha/blob/main/docker/Dockerfile: "COPY client/fcaptcha.js ./static/fcaptcha.js"
+version: 2
+project_name: fcaptcha
+
+builds:
+  - id: fcaptcha-server
+    dir: server-go
+    main: .
+    binary: fcaptcha-server
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    flags:
+      - -trimpath
+
+nfpms:
+  - id: fcaptcha-server-deb
+    ids:
+      - fcaptcha-server
+    package_name: fcaptcha-server
+    file_name_template: '{{ .ConventionalFileName }}'
+    formats:
+      - deb
+    homepage: https://github.com/WebDecoy/FCaptcha
+    maintainer: WebDecoy <hello@webdecoy.com>
+    description: FCaptcha Go server and browser widget
+    license: MIT
+    section: web
+    priority: optional
+    bindir: /usr/lib/fcaptcha
+    dependencies:
+      - ca-certificates
+    contents:
+      - src: client/fcaptcha.js
+        dst: /usr/lib/fcaptcha/client/fcaptcha.js
+      - src: /usr/lib/fcaptcha/fcaptcha-server
+        dst: /usr/bin/fcaptcha-server
+        type: symlink
+      - src: LICENSE
+        dst: /usr/share/doc/fcaptcha-server/copyright
