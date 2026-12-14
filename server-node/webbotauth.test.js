@@ -210,18 +210,18 @@ async function testVerified() {
   console.log('  ✓ verified signature → declared_ai (verified:true)');
 }
 
-// The regression Phase G exists to close: a signer using protocol-00 typed
-// discovery must still reach a *verified* verdict. Before the fix the header
-// failed to parse, resolveKey threw, and this silently degraded to
+// The default directory entry and protocol-00 CIMD entry must both reach a
+// *verified* verdict. web-bot-auth 0.3 omits `type` for the default form; if the
+// adapter serializes that as `type=undefined`, resolution silently degrades to
 // presence-only — no error, no false positive, just a lost signal.
 async function testTypedDiscoveryVerified() {
   for (const [label, agentValue, seedUrl] of [
     [
-      'jwks_uri',
-      `sig1="${AGENT_ORIGIN}/jwks.json";type=jwks_uri`,
-      `${AGENT_ORIGIN}/jwks.json`,
+      'cimd',
+      `sig1="${AGENT_ORIGIN}/card";type=cimd`,
+      `${AGENT_ORIGIN}/card`,
     ],
-    ['explicit directory', `sig1="${AGENT_ORIGIN}";type=directory`, null],
+    ['default directory', `sig1="${AGENT_ORIGIN}"`, null],
   ]) {
     const { signer, pubJwk } = await generateSigner();
     wba._internal.seedDirectoryCache(AGENT_ORIGIN, [pubJwk], seedUrl);
@@ -246,7 +246,7 @@ async function testTypedDiscoveryVerified() {
       `${label}: expected verified:true (this is the protocol-00 regression)`,
     );
   }
-  console.log('  ✓ protocol-00 typed discovery (jwks_uri, directory) → verified');
+  console.log('  ✓ directory and protocol-00 CIMD discovery → verified');
 }
 
 async function testForged() {
