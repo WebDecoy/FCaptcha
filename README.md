@@ -16,7 +16,7 @@
 
 **[Try the Live Demo](https://webdecoy.com/product/fcaptcha-demo/)** · [Product overview](https://webdecoy.com/product/fcaptcha/)
 
-**Don't want to run a server?** WebDecoy hosts FCaptcha at `fcaptcha.webdecoy.com` on every plan, Free included. [Create a free WebDecoy account](https://app.webdecoy.com/login?intent=signup&utm_source=github&utm_medium=readme&utm_campaign=fcaptcha&utm_content=hosted_top), copy your site key, add the widget and verify tokens on your server. See the [hosted setup guide](https://docs.webdecoy.com/fcaptcha/webdecoy-hosted/). The same account shows which bots visit the rest of your site.
+**Don't want to run a server?** WebDecoy hosts FCaptcha at `fcaptcha.webdecoy.com` on every plan, Free included. [Create a free WebDecoy account](https://app.webdecoy.com/login?intent=signup&returnUrl=%2Ffcaptcha&utm_source=github&utm_medium=readme&utm_campaign=fcaptcha&utm_content=hosted_top), copy your site key, add the widget and verify tokens on your server. See the [hosted setup guide](https://docs.webdecoy.com/fcaptcha/webdecoy-hosted/). The same account shows which bots visit the rest of your site.
 
 Self-hosting is free, open source and needs no account: start below.
 
