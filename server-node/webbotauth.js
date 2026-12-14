@@ -442,7 +442,12 @@ async function checkWebBotAuth(req) {
           if (!candidate.signatureAgent) throw new FetchFailure('no Signature-Agent to resolve key');
           // Resolve the covered dictionary member, not an unsigned first member.
           const entry = candidate.signatureAgent;
-          const sourceHeader = `sig1=${JSON.stringify(entry.uri)};type=${entry.type}`;
+          // web-bot-auth 0.3 omits `type` for the default directory form.
+          // Serializing that as `type=undefined` turns a valid entry into an
+          // unsupported discovery type and silently loses the verified signal.
+          const sourceHeader = entry.type
+            ? `sig1=${JSON.stringify(entry.uri)};type=${entry.type}`
+            : `sig1=${JSON.stringify(entry.uri)}`;
           const jwk = await resolveKey(sourceHeader, candidate.keyid);
           const verifier = await verifierFromJWK(jwk);
           resolvedKeyId = candidate.keyid;
