@@ -14,12 +14,36 @@ name: Publish to npm
 
 on:
   release:
-    types: [created]
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing published FCaptcha release tag
+        required: true
+        type: string
 
 jobs:
+  release-tag:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - name: Resolve the published release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          [[ "$RELEASE_TAG" == v* ]]
+          tag=$(gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --json isDraft,tagName --jq 'select(.isDraft == false) | .tagName')
+          test "$tag" = "$RELEASE_TAG"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
   server:
     name: "@webdecoy/fcaptcha"
-    if: startsWith(github.event.release.tag_name, 'v')
+    needs: release-tag
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -29,7 +53,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: "refs/tags/${{ github.event.release.tag_name }}"
+          ref: "refs/tags/${{ needs.release-tag.outputs.tag }}"
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -42,7 +66,7 @@ jobs:
 
       - name: Verify release tag matches package
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ needs.release-tag.outputs.tag }}
         run: |
           PACKAGE_VERSION=$(node -p 'require("./package.json").version')
           test "${RELEASE_TAG#v}" = "$PACKAGE_VERSION"
@@ -54,7 +78,7 @@ jobs:
 
   client:
     name: "@webdecoy/fcaptcha-client"
-    if: startsWith(github.event.release.tag_name, 'v')
+    needs: release-tag
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -64,7 +88,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: "refs/tags/${{ github.event.release.tag_name }}"
+          ref: "refs/tags/${{ needs.release-tag.outputs.tag }}"
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -77,7 +101,7 @@ jobs:
 
       - name: Verify release tag matches package
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ needs.release-tag.outputs.tag }}
         run: |
           PACKAGE_VERSION=$(node -p 'require("./package.json").version')
           test "${RELEASE_TAG#v}" = "$PACKAGE_VERSION"
@@ -104,7 +128,7 @@ jobs:
 
   react:
     name: "@webdecoy/fcaptcha-react"
-    if: startsWith(github.event.release.tag_name, 'v')
+    needs: release-tag
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -114,7 +138,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: "refs/tags/${{ github.event.release.tag_name }}"
+          ref: "refs/tags/${{ needs.release-tag.outputs.tag }}"
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -127,7 +151,7 @@ jobs:
 
       - name: Verify release tag matches package
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ needs.release-tag.outputs.tag }}
         run: |
           PACKAGE_VERSION=$(node -p 'require("./package.json").version')
           test "${RELEASE_TAG#v}" = "$PACKAGE_VERSION"
@@ -145,7 +169,7 @@ jobs:
 
   nuxt:
     name: "@webdecoy/fcaptcha-nuxt"
-    if: startsWith(github.event.release.tag_name, 'v')
+    needs: release-tag
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -155,7 +179,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: "refs/tags/${{ github.event.release.tag_name }}"
+          ref: "refs/tags/${{ needs.release-tag.outputs.tag }}"
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -168,7 +192,7 @@ jobs:
 
       - name: Verify release tag matches package
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ needs.release-tag.outputs.tag }}
         run: |
           PACKAGE_VERSION=$(node -p 'require("./package.json").version')
           test "${RELEASE_TAG#v}" = "$PACKAGE_VERSION"
