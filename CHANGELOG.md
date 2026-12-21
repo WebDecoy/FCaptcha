@@ -15,6 +15,8 @@ reading would call major. Read the **Breaking** entries rather than the number.
 
 ## [Unreleased]
 
+## [1.56.0] — 2026-12-21
+
 ### Added
 
 - **Personal Agent Protocol (Poppy) verification** in all three servers. A
@@ -27,6 +29,13 @@ reading would call major. Read the **Breaking** entries rather than the number.
   Auth signature. A session that can't be judged is only an identification.
   When either protocol verifies, the other's failure is not scored.
   Trust is curated: the `client_id` a request names is never fetched.
+
+- Added a Bengali translation for the browser widget.
+- Added Debian packaging for the Go server.
+
+### Changed
+
+- Updated the Go toolchain, container base images and Python server dependencies.
 
 ## [1.55.0] — 2026-12-06
 
