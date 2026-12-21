@@ -181,9 +181,9 @@ cryptography==50.0.2 \
     --hash=sha256:fa8f5efb344d6908a1ce62f4a24e2e5780f825d6f53f5f50ec5ffacac72936cb \
     --hash=sha256:fdd28f912fccfec1846a94e2e1e8f9b0012f557f0c46fe4f3eb0d7a87afcf90b
     # via http-message-signatures
-fastapi==0.168.0 \
-    --hash=sha256:7f7f382445916c61eea70106ba4929099f661c17caf63f4e1d05e8013ec4e78d \
-    --hash=sha256:9f16e57ab409c564c4e344bc40630150a37777f68166e83cac170ec23617bc98
+fastapi==0.168.4 \
+    --hash=sha256:20f79c987662b83fffef28c71b4893335f5019638e05ab99d9da7c836bed107a \
+    --hash=sha256:93a769d406576581ac037d6f4b6a16f065b6a010f4749175a11a20506cafaf66
     # via -r server-python/requirements.txt
 h11==0.16.0 \
     --hash=sha256:4e35b956cf45792e4caa5885e69fba00bdbc6ffafbfa020300e549b208ee5ff1 \
@@ -357,13 +357,13 @@ pydantic-core==2.50.5 \
     --hash=sha256:fa66340c6d3e08a276803812e7665312dfc75dd24eedfa8e09f18a0f8e3e0e8f \
     --hash=sha256:feb8c87dbc4684777ddafbf37c922d9e2748272ba61e362ebf85db73ebda6234
     # via pydantic
-python-multipart==0.0.34 \
-    --hash=sha256:b998ae90ca6e1e363261ce2e0e230281b8af53867b757970abd69ee9edcd843a \
-    --hash=sha256:ebacd224bd686eee2f9aa1066a657affe07435a185834e05e5235e2e59173e91
+python-multipart==0.0.37 \
+    --hash=sha256:d5b93904aa435d764f9fe8136daf870671aeaba51655be8c1112131bfe8369cd \
+    --hash=sha256:fb853e2f2e160cd6139a296c638bb656ab78c5fd37ae07b73e50801b7d936808
     # via -r server-python/requirements.txt
-redis==8.2.0 \
-    --hash=sha256:4ff649f10fae5e7e97798fb2a84e84a0a66e98310d75cad2b5a572ce0f9f15a7 \
-    --hash=sha256:58b1493d83ba8f0e3ffe6bd781194ca5c01c91267ae03d29c1087b0b3c7d79c9
+redis==8.2.1 \
+    --hash=sha256:5006c60d5f9d2e907cd8e6c6c86353cac4e98373a3325f12bbfca8d160c5f9c7 \
+    --hash=sha256:950fa56fe0e16d12f82ab793875f7516dcb3d0d42151accbdfed5a8775c971b1
     # via -r server-python/requirements.txt
 starlette==1.6.0 \
     --hash=sha256:a86dd39d14bb45f85a3d18525215a9ef0cfd1f192ac793220e72598c90335f0c \
@@ -387,7 +387,7 @@ typing-inspection==0.4.4 \
     # via
     #   fastapi
     #   pydantic
-uvicorn==0.56.0 \
-    --hash=sha256:060a22a20146effda0dc29a84b500504a5645f357b796f2e53c075b39c3ca440 \
-    --hash=sha256:978b4f27e7959078085df9213cc290aa1e3eb03de47dbee9dc3522dbd861827d
+uvicorn==0.58.0 \
+    --hash=sha256:438461e63406d4d7688c70cfe5b83ac9bbb3dae0554e653fe4d154c64665603e \
+    --hash=sha256:fa388b2da85283ab6fe2d656cff2c5e067c510b10db907ef71b5903deca4c62f
     # via -r server-python/requirements.txt
