@@ -15,6 +15,8 @@ reading would call major. Read the **Breaking** entries rather than the number.
 
 ## [Unreleased]
 
+## [1.56.1] — 2026-12-22
+
 ### Security
 
 - **Go server:** `web-bot-auth` 0.5.2 rejects RSA keys over 8192 bits and
