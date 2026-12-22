@@ -15,6 +15,13 @@ reading would call major. Read the **Breaking** entries rather than the number.
 
 ## [Unreleased]
 
+### Security
+
+- **Go server:** `web-bot-auth` 0.5.2 rejects RSA keys over 8192 bits and
+  directories with more than 128 keys when verifying a Web Bot Auth signature.
+  The signer chooses the key, so an oversized one could make each check
+  expensive.
+
 ## [1.56.0] — 2026-12-21
 
 ### Added
