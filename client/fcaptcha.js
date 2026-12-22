@@ -14,7 +14,7 @@
     // Keep in sync with server-node/package.json when cutting a release; this
     // string ships to integrators. server-node/version.test.js enforces it
     // across every file that carries the version, and lists them.
-    version: '1.56.0',
+    version: '1.56.1',
     widgets: new Map(),
     serverUrl: '',
     // Site-wide language default. Per-widget `lang` still wins; leaving both
@@ -32,7 +32,7 @@
    * Bundled rather than fetched. The widget is a security control on someone
    * else's login form — a runtime request for a language pack would be another
    * origin to trust, another thing to fail closed on a flaky network, and a
-   * render delay on the critical path. Thirty-four languages of five short
+   * render delay on the critical path. Thirty-six languages of five short
    * strings costs about 3 KB before compression, which is not a trade worth
    * agonising over.
    *
