@@ -15,6 +15,15 @@ reading would call major. Read the **Breaking** entries rather than the number.
 
 ## [Unreleased]
 
+## [1.56.2] — 2026-12-22
+
+### Security
+
+- **Go server:** `web-bot-auth` 0.5.3 refuses a Web Bot Auth signature that
+  covers the same component twice or more than 32 components, and a request
+  with more than 4 such signatures. Repeated components could make a small
+  request use a large amount of memory before any key was checked.
+
 ## [1.56.1] — 2026-12-22
 
 ### Security

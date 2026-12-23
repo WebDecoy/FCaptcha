@@ -10,7 +10,7 @@ require (
 require github.com/hashicorp/golang-lru/v2 v2.0.7
 
 require (
-	github.com/WebDecoy/web-bot-auth v0.5.2
+	github.com/WebDecoy/web-bot-auth v0.5.3
 	github.com/alicebob/miniredis/v2 v2.41.0
 	github.com/redis/go-redis/v9 v9.24.1
 )
