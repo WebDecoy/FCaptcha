@@ -12,6 +12,10 @@ name: Publish to npm
 # but "add one script tag" is the first thing anyone tries, and until this
 # existed that required standing up a server first.
 
+# Authentication is npm trusted publishing (OIDC from this workflow), so there is
+# no token to expire. Each package lists WebDecoy/FCaptcha and npm-publish.yml as
+# its trusted publisher on npmjs.com; renaming this file breaks publishing.
+
 on:
   release:
     types: [published]
@@ -45,6 +49,9 @@ jobs:
     name: "@webdecoy/fcaptcha"
     needs: release-tag
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     defaults:
       run:
         working-directory: server-node
@@ -71,15 +78,20 @@ jobs:
           PACKAGE_VERSION=$(node -p 'require("./package.json").version')
           test "${RELEASE_TAG#v}" = "$PACKAGE_VERSION"
 
+      # npm checks this against the repository that published, including case.
+      - name: Set the repository URL
+        run: npm pkg set repository.url="git+https://github.com/${GITHUB_REPOSITORY}.git"
+
       - name: Publish to npm
         run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   client:
     name: "@webdecoy/fcaptcha-client"
     needs: release-tag
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     defaults:
       run:
         working-directory: client
@@ -112,10 +124,12 @@ jobs:
       - name: Build and verify
         run: npm run build
 
+      # npm checks this against the repository that published, including case.
+      - name: Set the repository URL
+        run: npm pkg set repository.url="git+https://github.com/${GITHUB_REPOSITORY}.git"
+
       - name: Publish to npm
         run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       # The digest changes every release, so it belongs with the release rather
       # than pinned in a README that would rot.
@@ -130,6 +144,9 @@ jobs:
     name: "@webdecoy/fcaptcha-react"
     needs: release-tag
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     defaults:
       run:
         working-directory: packages/react
@@ -162,15 +179,20 @@ jobs:
       - name: Verify package contents
         run: npm pack --dry-run
 
+      # npm checks this against the repository that published, including case.
+      - name: Set the repository URL
+        run: npm pkg set repository.url="git+https://github.com/${GITHUB_REPOSITORY}.git"
+
       - name: Publish to npm
         run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   nuxt:
     name: "@webdecoy/fcaptcha-nuxt"
     needs: release-tag
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     defaults:
       run:
         working-directory: packages/nuxt
@@ -209,7 +231,9 @@ jobs:
       - name: Verify package contents
         run: npm pack --dry-run
 
+      # npm checks this against the repository that published, including case.
+      - name: Set the repository URL
+        run: npm pkg set repository.url="git+https://github.com/${GITHUB_REPOSITORY}.git"
+
       - name: Publish to npm
         run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
