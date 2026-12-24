@@ -1923,9 +1923,12 @@
       try {
         const signals = [];
 
-        // Check for Playwright window properties
+        // Playwright names its page globals after itself. Its shorter names are
+        // listed in full, because a bare __pw prefix also matches ordinary
+        // web-app globals such as __pwaInstall.
         const pwKeys = Object.getOwnPropertyNames(window).filter(k =>
-          k.startsWith('__pw') || k.startsWith('__playwright')
+          k.startsWith('__playwright') ||
+          /^__pw(?:_manual|_resume|Clock|InitScripts|WebAuthnBinding|WebAuthnInstalled|WebSocketBinding|WebSocketDispatch|WebViewInput)$/.test(k)
         );
         if (pwKeys.length > 0) signals.push('playwright_globals');
 
