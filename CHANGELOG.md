@@ -15,6 +15,12 @@ reading would call major. Read the **Breaking** entries rather than the number.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Widget:** a web app with its own global starting with `__pw`, such as
+  `__pwaInstall`, was reported as Playwright. The widget now matches names
+  starting with `__playwright` and Playwright's own `__pw` names in full.
+
 ## [1.56.2] — 2026-12-22
 
 ### Security
