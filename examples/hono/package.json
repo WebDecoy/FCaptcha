@@ -4,5 +4,5 @@
   "type": "module",
   "scripts": { "start": "node start.mjs", "test": "node --test test.mjs" },
   "engines": { "node": ">=22" },
-  "dependencies": { "hono": "4.13.16", "@hono/node-server": "2.1.6" }
+  "dependencies": { "hono": "4.13.26", "@hono/node-server": "2.1.6" }
 }

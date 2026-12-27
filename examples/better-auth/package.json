@@ -11,6 +11,6 @@
   "dependencies": {
     "@hono/node-server": "2.1.6",
     "better-auth": "1.7.27",
-    "hono": "4.13.19"
+    "hono": "4.13.26"
   }
 }
