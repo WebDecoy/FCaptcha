@@ -103,7 +103,7 @@ class ProxyTrust:
                 # strict=False so 10.0.0.5/8 is accepted as its containing network.
                 self.networks.append(ipaddress.ip_network(entry, strict=False))
             except ValueError:
-                print(f'warning: ignoring invalid TRUSTED_PROXIES entry "{raw}"')
+                print('warning: ignoring invalid TRUSTED_PROXIES entry')
 
     @classmethod
     def from_env(cls, env=None) -> "ProxyTrust":

@@ -29,7 +29,7 @@ const status = document.getElementById('status');
 try {
   await new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = `${captchaOrigin}/fcaptcha.js`;
+    script.src = '/fcaptcha.js';
     script.onload = resolve; script.onerror = reject; document.head.append(script);
   });
   FCaptcha.configure({ serverUrl: captchaOrigin });

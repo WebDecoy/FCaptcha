@@ -23,6 +23,7 @@
   "dependencies": {
     "cors": "^2.8.5",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.6",
     "ipaddr.js": "^2.4.0",
     "redis": "^6.2.1",
     "web-bot-auth": "^0.3.0"

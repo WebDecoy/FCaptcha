@@ -24,6 +24,9 @@ on:
       - 'client/**'
       - '.github/workflows/helm.yml'
 
+permissions:
+  contents: read
+
 jobs:
   lint-and-render:
     name: Lint, render, validate
