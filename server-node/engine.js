@@ -25,7 +25,7 @@ const crypto = require('crypto');
 const AUTOMATION_UA_PATTERNS = [
   /headless/i, /phantomjs/i, /selenium/i, /webdriver/i,
   /puppeteer/i, /playwright/i, /cypress/i, /nightwatch/i,
-  /zombie/i, /electron/i, /chromium.*headless/i
+  /zombie/i, /electron/i
 ];
 
 const WEIGHTS = {

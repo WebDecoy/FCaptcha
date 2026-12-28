@@ -24,7 +24,13 @@ await writeFile(new URL('.env.local', import.meta.url), [
   '',
 ].join('\n'), { mode: 0o600 });
 const page = await readFile(new URL('index.html', import.meta.url));
+const client = await readFile(new URL('../../client/fcaptcha.js', import.meta.url));
 const frontend = createServer((request, response) => {
+  if (request.method === 'GET' && request.url === '/fcaptcha.js') {
+    response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+    response.end(client);
+    return;
+  }
   if (request.method !== 'GET' || request.url !== '/') {
     response.writeHead(404).end(); return;
   }

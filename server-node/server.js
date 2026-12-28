@@ -5,6 +5,7 @@
  */
 
 const express = require('express');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const cors = require('cors');
 const crypto = require('crypto');
 const path = require('path');
@@ -177,7 +178,12 @@ if (process.env.FCAPTCHA_SERVE_CLIENT !== 'false') {
   // The same file on each provider's script path, where it answers to that
   // provider's global, so apps that let an admin change a Turnstile, hCaptcha
   // or reCAPTCHA URL can point it here (see installCompat in the client).
-  app.get(['/fcaptcha.js', '/turnstile/v0/api.js', '/1/api.js', '/recaptcha/api.js'], (req, res) => {
+  const clientLimit = rateLimit({
+    windowMs: 60_000,
+    limit: 300,
+    keyGenerator: (req) => ipKeyGenerator(PROXY_TRUST.clientIP(req)),
+  });
+  app.get(['/fcaptcha.js', '/turnstile/v0/api.js', '/1/api.js', '/recaptcha/api.js'], clientLimit, (req, res) => {
     res.sendFile(CLIENT_PATH);
   });
 }

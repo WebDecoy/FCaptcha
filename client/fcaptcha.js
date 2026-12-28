@@ -86,21 +86,9 @@
     ca:      ['No sóc un robot', "S'està verificant…", 'Verificat', 'La verificació ha fallat', 'La verificació ha fallat. Torneu-ho a provar.'],
   };
 
-  /**
-   * Escapes text destined for innerHTML.
-   *
-   * The shipped strings are safe by construction, but the `strings` option lets
-   * an integrator supply their own, and those may well come from a CMS or a
-   * locale file. Interpolating that into innerHTML unescaped would make the
-   * widget an XSS vector on the very form it is protecting.
-   */
-  function escapeHtml(value) {
-    return String(value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+  function sessionId(prefix) {
+    const id = crypto.getRandomValues(new Uint8Array(16));
+    return prefix + Array.from(id, (b) => b.toString(16).padStart(2, '0')).join('');
   }
 
   // Positional, to keep the table above readable at a glance.
@@ -3260,7 +3248,7 @@
       this.strings = buildStrings(this.lang, this.options.strings);
       this.rtl = RTL_LANGUAGES.has(this.lang.split('-')[0]);
 
-      this.id = 'fcaptcha_' + Math.random().toString(36).substr(2, 9);
+      this.id = sessionId('fcaptcha_');
       this.behavioral = new BehavioralCollector();
       this.environmental = new EnvironmentalCollector();
       this.temporal = new TemporalCollector();
@@ -3313,7 +3301,7 @@
 
       this.container.innerHTML = `
         <div class="fcaptcha-widget ${isDark ? 'fcaptcha-dark' : ''}" id="${this.id}"
-             lang="${this.lang}"${this.rtl ? ' dir="rtl"' : ''}>
+             ${this.rtl ? ' dir="rtl"' : ''}>
           <style>
             .fcaptcha-widget[dir="rtl"] { flex-direction: row-reverse; }
             .fcaptcha-widget[dir="rtl"] .fcaptcha-branding { align-items: flex-start; }
@@ -3437,7 +3425,7 @@
             failed — is communicated by swapping this text. A sighted user sees
             the change; without a live region nobody else is told.
           -->
-          <span class="fcaptcha-label" id="${this.id}-label" aria-live="polite">${escapeHtml(this.strings.label)}</span>
+          <span class="fcaptcha-label" id="${this.id}-label" aria-live="polite"></span>
           <div class="fcaptcha-branding">
             <span class="fcaptcha-brand">WebDecoy</span>
             <span class="fcaptcha-logo">FCaptcha</span>
@@ -3445,9 +3433,12 @@
         </div>
       `;
 
+      // Assign locale data as DOM properties so supplied strings stay literal.
+      this.container.querySelector('.fcaptcha-widget').lang = this.lang;
       this.checkbox = this.container.querySelector('.fcaptcha-checkbox');
       this.spinner = this.container.querySelector('.fcaptcha-spinner');
       this.label = this.container.querySelector('.fcaptcha-label');
+      this.label.textContent = this.strings.label;
     }
 
     _attachListeners() {
@@ -3717,7 +3708,7 @@
         powDifficulty: 3
       }, options);
 
-      this.id = 'fcaptcha_inv_' + Math.random().toString(36).substr(2, 9);
+      this.id = sessionId('fcaptcha_inv_');
       this.behavioral = new BehavioralCollector();
       this.environmental = new EnvironmentalCollector();
       this.temporal = new TemporalCollector();
